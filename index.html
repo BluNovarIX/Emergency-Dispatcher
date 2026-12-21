@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Dispatch Chief</title>
+<title>Emergency Dispatch</title>
 <meta name="claude:search" content="A MissionChief-style emergency dispatch game on a city map. Calls come in, you send fire engines, police cars, ambulances and specialist units to each incident, earn credits and upgrade your stations. Pick a city to start. Control-room look in light and dark; similar to MissionChief and other 911 dispatcher sims.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dispatch Chief">
+<meta name="apple-mobile-web-app-title" content="Emergency Dispatch">
 <style>
 .leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-layer{position:absolute;left:0;top:0}
 .leaflet-container{overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -111,7 +111,7 @@ body.bld .leaflet-container{cursor:crosshair}
 </head>
 <body>
 <header>
-<b class="logo">🚨 Dispatch Chief</b>
+<b class="logo">🚨 Emergency Dispatch</b>
 <span class="st" id="cr"></span><span class="st" id="dn"></span>
 <button id="pz" aria-label="Pause">⏸</button><button id="sp" aria-label="Game speed">1×</button>
 </header>
@@ -126,7 +126,7 @@ body.bld .leaflet-container{cursor:crosshair}
 </main>
 <div id="md" hidden></div>
 <div id="st"><div>
-<h1>🚨 Dispatch Chief</h1>
+<h1>🚨 Emergency Dispatch</h1>
 <p>Choose the city your dispatch centre covers. Real maps and roads load from the internet.</p>
 <form id="sf"><input id="q" placeholder="Search a city or address" aria-label="Search a city or address"><button class="pri">Start here</button></form>
 <input id="ck" placeholder="Optional: a different CARTO key" aria-label="CARTO map key" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -179,6 +179,25 @@ const asgN=(m,k)=>S.vh.filter(v=>v.mid===m.id&&v.kind===k&&(v.status==="out"||v.
 const asg=m=>S.vh.some(v=>v.mid===m.id&&(v.status==="out"||v.status==="scene"));
 const stat=m=>m.w?"Working "+Math.ceil(m.dur-m.p)+"s":asg(m)?"Units responding":"⏱ "+Math.ceil(m.ttl)+"s";
 const icon=(h,w,cls)=>L.divIcon({className:cls||"",html:h,iconSize:[w,w],iconAnchor:[w/2,w/2]});
+// Real-world emergency-service reference locations (OpenStreetMap dataset).
+const realServiceLayer=L.layerGroup();
+const serviceCounts={fire:0,police:0,ambulance:0,hospital:0};
+const serviceStyle={fire:{emoji:"🚒",colour:"#d93a2b",label:"Fire station"},police:{emoji:"🚓",colour:"#2563d6",label:"Police station"},ambulance:{emoji:"🚑",colour:"#12935f",label:"Ambulance station"},hospital:{emoji:"🏥",colour:"#8b5cf6",label:"Hospital"}};
+function addRealServiceFeature(f){
+ const p=f.properties||{},kind=p.service;if(!serviceStyle[kind]||!f.geometry||f.geometry.type!=="Point")return;
+ const [lng,lat]=f.geometry.coordinates;if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+ const st=serviceStyle[kind],name=p.name||st.label;
+ const marker=L.marker([lat,lng],{icon:icon(`<div style="width:22px;height:22px;border:2px solid #fff;border-radius:7px;background:${st.colour};box-shadow:0 1px 5px #0008;text-align:center;line-height:18px;font-size:14px">${st.emoji}</div>`,22,"mk"),title:name});
+ marker.bindPopup(`<b>${name.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}</b><br>${st.label}<br><small>OpenStreetMap reference data</small>`);
+ marker.addTo(realServiceLayer);serviceCounts[kind]++;
+}
+async function loadEmergencyServices(){
+ try{const response=await fetch("data/emergency-services/emergency_services.geojson",{cache:"no-cache"});if(!response.ok)throw new Error("Dataset not found");const data=await response.json();if(data.type!=="FeatureCollection"||!Array.isArray(data.features))throw new Error("Invalid GeoJSON");
+ data.features.forEach(addRealServiceFeature);realServiceLayer.addTo(map);
+ const total=Object.values(serviceCounts).reduce((a,b)=>a+b,0);toast(total?`Loaded ${total.toLocaleString("en-GB")} emergency service locations`:`No mapped locations in dataset yet`);
+ }catch(e){console.warn("Emergency services dataset unavailable:",e);toast("Real station data not loaded — add the generated dataset to data/emergency-services/");}
+}
+
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2800)}
 function netWarn(t){const n=$("#nb");if(n.dataset.t==="map"||n.dataset.t==="off")return;n.dataset.t=t;n.hidden=false;n.textContent={off:"Offline mode: this viewer blocks the internet, so you are playing on a street grid. Open the game as a normal web page for real maps and roads.",map:"Map tiles can’t load. Check your CARTO key and your connection, then reload and pick your city again.",key:"No CARTO key set, so the map shows a key-required notice. Reload the page and add your free key on the start screen.",route:"Road routing can’t be reached, so vehicles are driving in straight lines. Check your connection and try again."}[t]}
 async function go(v,to){
@@ -259,6 +278,7 @@ map=L.map("map").setView(S.c,13);
 OFF?drawGrid():L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${matchMedia("(prefers-color-scheme: dark)").matches?"dark_all":"light_all"}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,{maxZoom:19,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map);if(!OFF&&!key)netWarn("key");
 map.on("click",e=>{if(!S.build)return;if(S.cr<COST)return toast("Not enough credits");S.cr-=COST;addS(S.build,...sn([e.latlng.lat,e.latlng.lng]),2);toast("New "+T[S.build].n.toLowerCase()+" station built");S.build=null;render()});
 addS("fire",...sn([lat+.008,lng-.012]),2);addS("police",...sn([lat+.006,lng+.012]),2);addS("ems",...sn([lat-.01,lng]),2);
+loadEmergencyServices();
 spawn();render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();requestAnimationFrame(loop);setInterval(render,250)}
 probe().then(o=>{if(!o){$("#sf").hidden=true;$("#stm").textContent="City search is unavailable in this viewer. Pick a city below."}});
 </script>
