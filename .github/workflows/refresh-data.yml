@@ -1,3 +1,4 @@
+
 name: Refresh emergency services data
 
 on:
@@ -35,3 +36,4 @@ jobs:
           else
             echo "No dataset changes to commit."
           fi
+
