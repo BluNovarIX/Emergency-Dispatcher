@@ -88,6 +88,7 @@ aside{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--pa
 #st>div{width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px}
 #st h1{margin:0;font-size:28px}#st p{margin:0}
 #sf{display:flex;gap:8px}
+#ck{flex:none;width:100%}
 input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);background:var(--panel)}
 .pre{display:flex;flex-wrap:wrap;gap:8px}
 .mk,.vm{background:none;border:0}
@@ -122,6 +123,8 @@ body.bld .leaflet-container{cursor:crosshair}
 <h1>🚨 Dispatch Chief</h1>
 <p>Choose the city your dispatch centre covers. Real maps and roads load from the internet.</p>
 <form id="sf"><input id="q" placeholder="Search a city or address" aria-label="Search a city or address"><button class="pri">Start here</button></form>
+<input id="ck" placeholder="Optional: a different CARTO key" aria-label="CARTO map key" autocomplete="off" autocapitalize="off" spellcheck="false">
+<p class="mute">A CARTO map key is already built in. Paste a different one here only if you want to use your own.</p>
 <div class="pre" id="pre"></div>
 <p class="warn" id="stm"></p>
 </div></div>
@@ -161,7 +164,7 @@ const ok=v=>v.status==="idle"||v.status==="back";
 const spd=v=>v.kind==="hel"?280:120;
 const hav=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742e3*Math.asin(Math.sqrt(x))};
 const eta=(v,m)=>hav([v.lat,v.lng],[m.lat,m.lng])*(v.kind==="hel"?1:1.35)/spd(v);
-const probe=()=>new Promise(r=>{const i=new Image,t=setTimeout(()=>r(0),4000);i.onload=()=>{clearTimeout(t);r(1)};i.onerror=()=>{clearTimeout(t);r(0)};i.src="https://a.basemaps.cartocdn.com/light_all/0/0/0.png"});
+const probe=k=>new Promise(r=>{const i=new Image,t=setTimeout(()=>r(0),4000);i.onload=()=>{clearTimeout(t);r(1)};i.onerror=()=>{clearTimeout(t);r(0)};i.src="https://basemaps.cartocdn.com/rastertiles/light_all/0/0/0.png?key="+encodeURIComponent(k||"")});
 const sn=p=>OFF?[Math.round(p[0]/DLA)*DLA,Math.round(p[1]/DLN)*DLN]:p;
 const gridRoute=(f,t)=>Math.abs(f[0]/DLA-Math.round(f[0]/DLA))<.02?[f,[f[0],t[1]],t]:[f,[t[0],f[1]],t];
 function drawGrid(){netWarn("off");const[a,b]=S.c,o={className:"rd",weight:7,interactive:false};for(let i=-6;i<=6;i++){L.polyline([[a+i*DLA,b-.06],[a+i*DLA,b+.06]],o).addTo(map);L.polyline([[a-.04,b+i*DLN],[a+.04,b+i*DLN]],o).addTo(map)}}
@@ -171,7 +174,7 @@ const asg=m=>S.vh.some(v=>v.mid===m.id&&(v.status==="out"||v.status==="scene"));
 const stat=m=>m.w?"Working "+Math.ceil(m.dur-m.p)+"s":asg(m)?"Units responding":"⏱ "+Math.ceil(m.ttl)+"s";
 const icon=(h,w,cls)=>L.divIcon({className:cls||"",html:h,iconSize:[w,w],iconAnchor:[w/2,w/2]});
 function toast(s){const t=$("#toast");t.textContent=s;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2800)}
-function netWarn(t){const n=$("#nb");if(n.dataset.t==="map"||n.dataset.t==="off")return;if(t==="off"){n.dataset.t=t;n.hidden=false;n.textContent="Offline mode: this viewer blocks the internet, so you are playing on a street grid. Open the file in a full browser for real maps and roads.";return}n.dataset.t=t;n.hidden=false;n.textContent=t==="map"?"Map tiles can’t load here. Open this file in Chrome from your Downloads folder, not in an app preview, then pick your city again.":"Road routing can’t be reached, so vehicles are driving in straight lines. Check your connection and try again."}
+function netWarn(t){const n=$("#nb");if(n.dataset.t==="map"||n.dataset.t==="off")return;n.dataset.t=t;n.hidden=false;n.textContent={off:"Offline mode: this viewer blocks the internet, so you are playing on a street grid. Open the game as a normal web page for real maps and roads.",map:"Map tiles can’t load. Check your CARTO key and your connection, then reload and pick your city again.",key:"No CARTO key set, so the map shows a key-required notice. Reload the page and add your free key on the start screen.",route:"Road routing can’t be reached, so vehicles are driving in straight lines. Check your connection and try again."}[t]}
 async function go(v,to){
 const from=[v.lat,v.lng],tk=v.tk=(v.tk||0)+1;v.path=null;let pts=[from,to];
 if(OFF&&v.kind!=="hel")pts=gridRoute(from,to);else if(v.kind!=="hel"){let got=0;for(const u of ["https://router.project-osrm.org/route/v1/driving/","https://routing.openstreetmap.de/routed-car/route/v1/driving/"]){try{const j=await(await fetch(`${u}${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`)).json();pts=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);pts.push(to);got=1;break}catch(e){}}if(!got)netWarn("route")}
@@ -236,6 +239,7 @@ else if(d.recall!==undefined&&m){m.w=false;m.mk.getElement().classList.remove("w
 else if(d.go!==undefined&&m){let n=0;for(const v of S.vh)if(S.sel.has(v.id)&&ok(v)){v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);n++}toast("Dispatched "+n+(n>1?" units":" unit"));closeD();render()}});
 $("#pz").onclick=()=>{S.pz=!S.pz;$("#pz").textContent=S.pz?"▶":"⏸"};
 $("#sp").onclick=()=>{S.sp=S.sp===1?2:S.sp===2?4:1;$("#sp").textContent=S.sp+"×"};
+try{$("#ck").value=localStorage.getItem("ck")||""}catch(e){}
 $("#pre").innerHTML=CITIES.map(c=>`<button data-c="${c[1]},${c[2]}">${c[0]}</button>`).join("");
 $("#sf").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();if(!q)return;$("#stm").textContent="Searching...";
 try{const r=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q))).json();
@@ -243,9 +247,9 @@ if(!r.length)throw 0;begin(+r[0].lat,+r[0].lon)}catch(x){$("#stm").textContent="
 let last;
 function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){spawn();S.spawn=Math.max(30,60-S.done)*(.7+Math.random()*.6)}}draw();requestAnimationFrame(loop)}
 async function begin(lat,lng){
-if(map||begin.b)return;begin.b=1;$("#stm").textContent="Loading map...";OFF=!(await probe());DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);$("#st").hidden=true;
+if(map||begin.b)return;begin.b=1;$("#stm").textContent="Loading map...";const key=$("#ck").value.trim()||"cb1_5tr9_1_b55c9b4778a6b99569c03ecd";try{localStorage.setItem("ck",key)}catch(e){}OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);$("#st").hidden=true;
 map=L.map("map").setView(S.c,13);
-OFF?drawGrid():L.tileLayer(`https://{s}.basemaps.cartocdn.com/${matchMedia("(prefers-color-scheme: dark)").matches?"dark_all":"light_all"}/{z}/{x}/{y}{r}.png`,{subdomains:"abcd",maxZoom:19,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map);
+OFF?drawGrid():L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${matchMedia("(prefers-color-scheme: dark)").matches?"dark_all":"light_all"}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,{maxZoom:19,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map);if(!OFF&&!key)netWarn("key");
 map.on("click",e=>{if(!S.build)return;if(S.cr<COST)return toast("Not enough credits");S.cr-=COST;addS(S.build,...sn([e.latlng.lat,e.latlng.lng]),2);toast("New "+T[S.build].n.toLowerCase()+" station built");S.build=null;render()});
 addS("fire",...sn([lat+.008,lng-.012]),2);addS("police",...sn([lat+.006,lng+.012]),2);addS("ems",...sn([lat-.01,lng]),2);
 spawn();render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();requestAnimationFrame(loop);setInterval(render,250)}
