@@ -55,13 +55,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #mw{position:relative;flex:1;min-height:0}
 #map{width:100%;height:100%}
 aside{flex:0 0 30%;min-height:0;display:flex;flex-direction:column;background:var(--panel);border-radius:16px 16px 0 0;box-shadow:0 -4px 14px rgba(0,0,0,.16)}
-/* Expandable bottom control dock */
+/* Compact floating service control window */\nmain{position:relative;display:block}#mw{height:100%;width:100%}#dock{position:fixed;z-index:1100;left:10px;top:62px;bottom:auto;right:auto;width:min(340px,calc(100vw - 20px));max-height:min(66vh,620px);display:flex;flex-direction:column;flex:none;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 6px 24px #0004;padding:0;overflow:hidden}#dock.min{max-height:none;width:min(210px,calc(100vw - 20px))}@media(min-width:820px){#dock{left:14px;top:66px;right:auto;bottom:auto;transform:none;width:340px;max-height:72vh}}@media(max-width:600px){#dock{left:7px;top:58px;width:min(300px,calc(100vw - 14px));max-height:62vh}#dock.min{width:190px}}
 main{position:relative;display:block}#mw{height:100%;width:100%}#dock{position:fixed;z-index:1100;left:0;right:0;bottom:0;width:100%;max-height:48vh;flex:none;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}#dock.min{max-height:none}#pn{min-height:0}#bn{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 @media(min-width:820px){#dock{left:50%;right:auto;transform:translateX(-50%);max-width:760px;max-height:44vh}}
 aside.min{flex-basis:auto}
 @media(min-width:820px){aside{flex-basis:32%}aside.min{flex-basis:auto}}
 @media(max-width:600px){aside{flex-basis:30%;max-height:42vh}#av{font-size:11px;gap:4px}.chip{font-size:11px;padding:1px 6px}#tabs button{font-size:11px;padding:6px 3px}.row{padding:7px 8px}}
-#ph{display:flex;align-items:center;gap:8px;width:100%;padding:13px 12px 7px;border:0;border-radius:16px 16px 0 0;background:transparent;position:relative;text-align:left}
+#ph{display:flex;align-items:center;gap:6px;width:100%;padding:8px 9px;border:0;border-radius:12px 12px 0 0;background:transparent;position:relative;text-align:left;font-size:11px}#ph .pill{display:none}
 .pill{position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--mute);opacity:.45}
 #av{display:flex;flex:1;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:13px}
 #chev{font-size:16px;transition:transform .2s}
@@ -70,10 +70,10 @@ aside.min{flex-basis:auto}
 .chip{display:inline-flex;gap:4px;align-items:center;border:1.5px solid var(--c,var(--line));border-radius:99px;padding:1px 8px;font-weight:700;font-size:13px;color:var(--ink)}
 .cs{display:flex;flex-wrap:wrap;gap:6px}
 .fire{--c:var(--fire)}.police{--c:var(--police)}.ems{--c:var(--ems)}
-#tabs{display:flex;gap:4px;padding:0 8px 7px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}#tabs button{flex:0 0 auto;min-width:72px;padding:7px 8px;font-size:12px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 7px 7px;border-bottom:1px solid var(--line)}#tabs button{min-width:0;padding:6px 3px;font-size:10px;line-height:1.1;white-space:normal}
 #tabs .on,.row.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .on .mute{color:inherit;opacity:.75}
-#pn{flex:1;overflow:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:6px}
+#pn{flex:1;min-height:0;overflow:auto;padding:6px 7px 8px;display:flex;flex-direction:column;gap:5px;font-size:11px}#pn h3{font-size:12px;margin:4px 0 1px}#pn button{font-size:10px;padding:5px 7px}#pn .row{gap:3px 6px;padding:6px 7px}#pn .mute{font-size:10px}
 #pn>p{margin:4px 0}
 .row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:9px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
 .row.fire,.row.police,.row.ems{border-left:4px solid var(--c)}
@@ -94,11 +94,11 @@ aside.min{flex-basis:auto}
 .card p{margin:0}.mh{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .ul{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
 .unit-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:2px 0 8px}
-.unit-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;font-size:11px;font-weight:700}
+.unit-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:42px;font-size:9px;font-weight:700}
 .unit-tabs button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.unit-ico{font-size:22px;line-height:1.1}
-.uk-menu-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;vertical-align:middle}
-.uk-menu-icon svg{display:block;width:26px;height:26px;filter:drop-shadow(0 1px 1px #0005)}
+.unit-ico{font-size:14px;line-height:1.1}
+.uk-menu-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;width:16px;height:16px;vertical-align:middle}
+.uk-menu-icon svg{display:block;width:14px;height:14px;filter:drop-shadow(0 1px 1px #0005)}
 .uk-menu-icon.fire{background:repeating-linear-gradient(135deg,#b91c1c 0 4px,#fff 4px 8px);border-radius:7px}
 .uk-menu-icon.police{background:repeating-linear-gradient(90deg,#174b83 0 5px,#fff 5px 10px);border-radius:7px}
 .uk-menu-icon.ems{background:#e8f4ec;border-radius:50%}
@@ -147,7 +147,7 @@ body.bld .leaflet-container{cursor:crosshair}
 <body>
 <header>
 <b class="logo">🚨 Emergency Dispatch</b>
-<span class="st" id="cr"></span><span class="st" id="dn"></span>
+<span class="st" id="cr"></span><span class="st" id="score">REP 0</span><span class="st" id="dn"></span>
 <button id="themeBtn" aria-label="Switch to light mode">☀ Light</button><button id="pz" aria-label="Pause">⏸</button><button id="sp" aria-label="Game speed">1×</button>
 </header>
 <main>
@@ -155,7 +155,7 @@ body.bld .leaflet-container{cursor:crosshair}
 <aside id="dock">
 <button id="ph" aria-expanded="true" aria-label="Minimise panel"><span class="pill"></span><span id="av"></span><span id="cc" class="chip"></span><span id="chev">▾</span></button>
 <div id="nb" hidden></div>
-<nav id="tabs"><button data-t="m" class="on">Calls</button><button data-t="fire">Fire</button><button data-t="police">Police</button><button data-t="ems">Ambulance</button><button data-t="s">Stations</button><button data-t="v">Vehicles</button><button data-t="h">Hospitals</button><button data-t="missions">Missions</button><button data-t="b">Build</button><button data-t="x">Expand</button></nav>
+<nav id="tabs"><button data-t="m" class="on">Calls</button><button data-t="fire">Fire</button><button data-t="police">Police</button><button data-t="ems">Ambulance</button><button data-t="buildings">Buildings</button><button data-t="v">Units</button><button data-t="missions">Missions</button><button data-t="area">Area</button></nav>
 <div id="pn"></div>
 </aside>
 </main>
@@ -253,11 +253,11 @@ const SC=[
 ["Railway incident","A person is reported injured near a railway line.",{pat:1,amb:1,res:1},15,2250,8],
 ["Large outdoor search","A vulnerable adult is missing in open countryside.",{pat:1,k9:1,hel:1},16,2500,8],
 ];
-const COVERAGE=[{km:4,cost:0,name:"Local"},{km:8,cost:3500,name:"Town"},{km:15,cost:9000,name:"District"},{km:25,cost:18000,name:"Regional"},{km:40,cost:35000,name:"County"}];
-const S={cr:8000,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],coverage:0};
+const COVERAGE=[{km:4,cost:0,score:0,name:"Local"},{km:8,cost:3500,score:300,name:"Town"},{km:15,cost:9000,score:900,name:"District"},{km:25,cost:18000,score:1800,name:"Regional"},{km:40,cost:35000,score:3000,name:"County"}];
+const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],coverage:0,zones:[],areaOrigin:0};
 const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
 const purchasedMissions=new Set();
-let coverageRing=null;
+let coverageRings=[];
 let map,OFF=0,DLA=.006,DLN=.009,baseLayer=null,themeMode="dark";
 const FAC={fire:[],police:[],ems:[],hospital:[]};
 let facilitiesLoaded=false;
@@ -277,7 +277,7 @@ async function loadFacilityData(){
  facilitiesLoaded=true;
 }
 function kmBetween(a,b){return hav([a.lat,a.lng],[b.lat,b.lng])/1000}
-function insideCoverage(lat,lng){const dy=Math.abs(lat-S.c[0])*111.32,dx=Math.abs(lng-S.c[1])*111.32*Math.max(.2,Math.cos(S.c[0]*Math.PI/180));return dy<=COVERAGE[S.coverage].km&&dx<=COVERAGE[S.coverage].km}
+function insideCoverage(lat,lng){return S.zones.some(z=>{const dy=Math.abs(lat-z.lat)*111.32,dx=Math.abs(lng-z.lng)*111.32*Math.max(.2,Math.cos(z.lat*Math.PI/180));return dy<=z.km&&dx<=z.km})}\nfunction zoneBounds(z){const dy=z.km/111.32,dx=z.km/(111.32*Math.max(.2,Math.cos(z.lat*Math.PI/180)));return [[z.lat-dy,z.lng-dx],[z.lat+dy,z.lng+dx]]}\nfunction addZone(lat,lng,km,name){const z={lat,lng,km,name};S.zones.push(z);if(map)L.rectangle(zoneBounds(z),{color:"#2563d6",weight:2,fillColor:"#2563d6",fillOpacity:.045,interactive:false,dashArray:"5 5"}).addTo(map);return z}
 function siteLabel(site){return site.name||site.city||site.postcode||("Mapped site · "+site.lat.toFixed(4)+", "+site.lng.toFixed(4))}
 function siteOptions(type){
  const min=type==="hospital"?1.2:2.2;
@@ -328,11 +328,11 @@ s.mk=L.marker([lat,lng],{icon:icon(`<div class="sk ${type}">${T[type].k}</div><d
 function addH(lat,lng,site){const n=S.hosp.length+1,h={id:S.id++,lat,lng,lv:1,name:site?siteLabel(site):"Hospital "+n,siteId:site?.id||null,facilities:["A&E department"],treated:0};h.mk=L.marker([lat,lng],{icon:icon('<div class="sk ems">H</div><div class="ml">A&E</div>',30,"mk")}).addTo(map).on("click",()=>openHospitalMenu(h.id));S.hosp.push(h);return h}
 function incidentGlyph(title){const t=title.toLowerCase();if(/fire|smoke|burn/.test(t))return "🔥";if(/cardiac|chest pain|overdose|medical/.test(t))return "✚";if(/burglary|shoplift|siege|assault|disorder|domestic|suspect/.test(t))return "⚑";if(/collision|vehicle|motorway|traffic|railway|breakdown/.test(t))return "⚠";if(/water|flood|river/.test(t))return "≈";if(/missing|search|hiker|cliff/.test(t))return "⌖";if(/gas|chemical|spill|industrial/.test(t))return "☣";if(/aircraft|airport/.test(t))return "✈";if(/lift|trapped/.test(t))return "▣";if(/animal|cat|dog/.test(t))return "♧";return "!"}
 function spawn(){if(S.ms.length>=Math.min(8,3+(S.done/3|0)))return;const P=SC.filter(s=>s[5]<=S.done),sc=P[Math.random()*P.length|0];
-const radius=COVERAGE[S.coverage].km,dy=(Math.random()*2-1)*radius/111.32,dx=(Math.random()*2-1)*radius/(111.32*Math.max(.2,Math.cos(S.c[0]*Math.PI/180))),q=sn([S.c[0]+dy,S.c[1]+dx]),m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:sc[2],dur:sc[3]*2.5,rw:sc[4],ttl:180,w:false,p:0};
+const zone=S.zones[Math.random()*S.zones.length|0]||{lat:S.c[0],lng:S.c[1],km:COVERAGE[0].km},radius=zone.km,dy=(Math.random()*2-1)*radius/111.32,dx=(Math.random()*2-1)*radius/(111.32*Math.max(.2,Math.cos(zone.lat*Math.PI/180))),q=sn([zone.lat+dy,zone.lng+dx]),m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:sc[2],dur:sc[3]*2.5,rw:sc[4],ttl:180,w:false,p:0};
 m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));S.ms.push(m);toast("🚨 New call: "+m.title)}
 function release(m){for(const v of S.vh)if(v.mid===m.id){const s=S.st.find(s=>s.id===v.sid);v.mid=null;v.status="back";go(v,[s.lat,s.lng])}}
 function finish(m,good){S.ms=S.ms.filter(x=>x!==m);m.mk.remove();release(m);if(S.om===m.id)closeD();
-if(good){S.cr+=m.rw;S.done++;toast("✔ "+m.title+" resolved, +"+fm(m.rw))}else{S.cr=Math.max(0,S.cr-150);S.fail++;toast("✖ "+m.title+" got no response, -$150")}}
+if(good){S.cr+=m.rw;S.done++;S.score+=100;toast("✔ "+m.title+" resolved, +"+fm(m.rw)+" · +100 reputation")}else{S.cr=Math.max(0,S.cr-150);S.fail++;S.score=Math.max(0,S.score-25);toast("✖ "+m.title+" got no response, -$150 · -25 reputation")}}
 function step(dt){
 for(const v of S.vh){if(!v.path||(v.status!=="out"&&v.status!=="back"))continue;v.d+=spd(v)*dt;const n=v.path.length;
 if(v.d>=v.cum[n-1]){const p=v.path[n-1];v.lat=p[0];v.lng=p[1];v.path=null;v.status=v.status==="back"?"idle":"scene";continue}
@@ -375,8 +375,8 @@ function openHospitalUpgrade(h){
  $("#md").innerHTML=`<div class="card"><div class="mh"><b>Expand ${h.name} · Level ${next}</b><button data-x aria-label="Close">✕</button></div><p>Choose the new hospital facility. Cost: <b>${fm(HOSPITAL_UP[next])}</b>.</p>${choices.map((c,i)=>`<button class="row col" data-huc="${h.id}:${i}"><b>${c.name}</b><span class="mute">${c.desc}</span></button>`).join("")}</div>`;
 }
 function render(){
-$("#cr").textContent=fm(S.cr);$("#cc").textContent=S.ms.length+(S.ms.length===1?" call":" calls");$("#dn").textContent="✔ "+S.done+(S.fail?"  ✖ "+S.fail:"");
-$("#av").innerHTML="Free "+UK.filter(k=>S.vh.some(v=>v.kind===k)).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${S.vh.filter(v=>v.kind===k&&ok(v)).length}/${S.vh.filter(v=>v.kind===k).length}</span>`).join("");
+$("#cr").textContent=fm(S.cr);$("#score").textContent="REP "+S.score;$("#cc").textContent=S.ms.length+(S.ms.length===1?" call":" calls");$("#dn").textContent="✔ "+S.done+(S.fail?"  ✖ "+S.fail:"");
+$("#av").innerHTML="Units ready "+S.vh.filter(ok).length+"/"+S.vh.length;
 for(const s of S.st){const vs=S.vh.filter(v=>v.sid===s.id);s.mk.getElement().querySelector(".ml").textContent="L"+s.lv+" "+vs.filter(v=>v.status==="idle").length+"/"+vs.length}
 for(const m of S.ms)m.mk.getElement().querySelector(".ml").textContent=NK(m).map(k=>U[k].i+asgN(m,k)+"/"+m.need[k]).join(" ");
 $("#bn").hidden=!S.build;document.body.classList.toggle("bld",!!S.build);
@@ -395,15 +395,15 @@ else if(S.tab==="v"){
  }).join("");
  h=tabs+(cards||`<p class="mute">No units match this tab yet. Build or upgrade a station to unlock them.</p>`);
 }
-else if(S.tab==="s")h=S.st.length?S.st.map(s=>{const n=S.vh.filter(v=>v.sid===s.id).length;const nx=UK.filter(k=>U[k].s===s.type&&U[k].l===s.lv+1).map(k=>U[k].n).join(", ");const upgrade=s.lv<3?`<button data-u="${s.id}" ${S.cr<UP[s.lv+1]?"disabled":""}>Choose level ${s.lv+1} upgrade · ${fm(UP[s.lv+1])}</button>`:`<span class="mute">Maximum level</span>`;const unlock=s.lv<3?`<span class="mute">Next vehicle tier: ${nx||"additional vehicle capacity"}.</span>`:"";return `<div class="row ${s.type} col"><span><b>${s.name}</b> <span class="mute">Level ${s.lv}, ${n}/${CAP[s.lv]} vehicles</span></span><div class="bs">${upgrade}</div>${unlock}${s.facilities.length?`<span class="mute">Facilities: ${s.facilities.join(", ")}</span>`:""}</div>`}).join(""):`<p class="mute">No stations built yet. Use Build to place your first station.</p>`;
+
 else if(S.tab==="fire"||S.tab==="police"||S.tab==="ems"){const list=S.st.filter(s=>s.type===S.tab);h=list.length?list.map(s=>{const n=S.vh.filter(v=>v.sid===s.id).length;const next=s.lv<3?s.lv+1:0;return `<div class="row ${s.type} col"><b>${T[s.type].n} · ${s.name}</b><span class="mute">Level ${s.lv} · ${n}/${CAP[s.lv]} vehicles</span>${next?`<button data-u="${s.id}" ${S.cr<UP[next]?"disabled":""}>Choose level ${next} upgrade · ${fm(UP[next])}</button>`:`<span class="mute">Maximum level</span>`}</div>`}).join(""):`<p class="mute">No ${T[S.tab].n.toLowerCase()} stations in this area yet. Use Build to choose a mapped location.</p>`;}
-else if(S.tab==="h")h=S.hosp.length?S.hosp.map(h=>{const next=h.lv<3?h.lv+1:0;return '<div class="row ems col"><b>🏥 '+h.name+'</b><span>Level '+h.lv+' · '+HOSPITAL_CAP[h.lv]+' patient capacity</span><span class="mute">Departments: '+(h.facilities||["A&E department"]).join(", ")+'</span><span class="mute">Patients treated: '+h.treated+'</span><button data-open-hospital="'+h.id+'">Manage hospital & departments</button>'+(next?'<button data-hu="'+h.id+'" '+(S.cr<HOSPITAL_UP[next]?'disabled':'')+'>Expand hospital building · '+fm(HOSPITAL_UP[next])+'</button>':'<span class="mute">Maximum building level</span>')+'</div>'}).join(""):'<p class="mute">No hospitals yet. Build your first hospital from the Build tab.</p>';
+else if(S.tab==="buildings")h='<h3>Stations</h3>'+ (S.st.length?S.st.map(st=>'<div class="row '+st.type+'"><b>'+T[st.type].n+' · '+st.name+'</b><span class="mute">Level '+st.lv+' · '+S.vh.filter(v=>v.sid===st.id).length+'/'+CAP[st.lv]+' vehicles</span><button data-manage-station="'+st.id+'">Manage station</button></div>').join(""):'<p class="mute">No stations built yet.</p>')+'<h3>Hospitals</h3>'+ (S.hosp.length?S.hosp.map(h=>'<div class="row ems"><b>🏥 '+h.name+'</b><span class="mute">Level '+h.lv+' · '+HOSPITAL_CAP[h.lv]+' beds</span><button data-open-hospital="'+h.id+'">Manage hospital</button></div>').join(""):'<p class="mute">No hospitals built yet.</p>')+'<h3>Build a facility</h3>'+Object.keys(T).map(t=>'<button class="row '+t+'" data-b="'+t+'"><b>Build '+T[t].n.toLowerCase()+' station</b><span class="mute">'+fm(COST)+' · includes 2 '+U[BASE[t]].n.toLowerCase()+'s</span></button>').join("")+'<button class="row ems" data-b="hospital"><b>Build hospital</b><span class="mute">'+fm(HOSPITAL_COST)+' · includes A&E</span></button>'+(S.build?'<div class="row col"><b>Choose a mapped location</b><span class="mute">Only sites inside your unlocked operational areas are shown.</span>'+siteOptions(S.build).map((site,i)=>'<button data-site="'+S.build+':'+i+'"><b>'+siteLabel(site)+'</b><span class="mute">'+site.distance.toFixed(1)+' km away</span></button>').join("")+'</div>':'');
 else if(S.tab==="missions")h='<p><b>Mission expansions</b></p><p class="mute">Purchase optional incident packs to add new scenarios to the call generator.</p>'+MISSION_PACKS.map(p=>'<div class="row col"><b>'+p.name+'</b><span class="mute">'+p.desc+'</span><span class="mute">'+p.calls.length+' new incident types</span>'+(purchasedMissions.has(p.id)?'<span class="chip">Unlocked</span>':'<button data-mission-pack="'+p.id+'" '+(S.cr<p.cost?'disabled':'')+'>Unlock mission pack · '+fm(p.cost)+'</button>')+'</div>').join("");
-else if(S.tab==="x"){
-const current=COVERAGE[S.coverage],next=COVERAGE[S.coverage+1];
-h=`<p><b>Operational coverage</b></p><div class="row col"><b>${current.name} area</b><span>${current.km} km in each direction from your dispatch centre</span><span class="mute">Calls and mapped construction sites are limited to the square boundary.</span></div>${next?`<div class="row col"><b>Next expansion: ${next.name}</b><span>Square half-width: ${next.km} km</span><span>Cost: ${fm(next.cost)}</span><button class="pri" data-expand="1" ${S.cr<next.cost?"disabled":""}>Purchase expansion</button></div>`:`<p class="mute">You have unlocked the largest coverage area.</p>`}<p class="mute">Your current coverage is shown by the square on the map.</p>`;
+else if(S.tab==="area"){
+const next=COVERAGE[S.coverage+1];
+h='<p><b>Operational reputation</b></p><div class="row col"><b>'+S.score+' REP</b><span class="mute">'+S.done+' successful incidents · '+S.fail+' failed incidents</span></div><p><b>Current operational areas</b></p>'+S.zones.map(z=>'<div class="row"><b>'+z.name+'</b><span class="mute">'+z.km+' km coverage radius</span></div>').join("")+(next?'<p><b>Next area: '+next.name+'</b></p><div class="row col"><span>Required reputation: '+next.score+' REP</span><span>Expansion cost: '+fm(next.cost)+'</span>'+(S.score<next.score?'<span class="warn">Complete more incidents to unlock this expansion.</span>':S.cr<next.cost?'<span class="warn">Not enough funds for this expansion.</span>':'<span class="mute">Choose a direction from your latest operational area.</span>')+['North','East','South','West'].map(dir=>'<button data-expand-dir="'+dir.toLowerCase()+'" '+(S.score<next.score||S.cr<next.cost?'disabled':'')+'>Expand '+dir+'</button>').join("")+'</div>':'<p class="mute">All operational area tiers unlocked.</p>');
 }
-else h=Object.keys(T).map(t=>`<button class="row ${S.build===t?"on":""}" data-b="${t}"><b>Build ${T[t].n.toLowerCase()} station</b><span class="mute">${fm(COST)}, includes 2 ${U[BASE[t]].n.toLowerCase()}s</span></button>`).join("")+`<button class="row ems ${S.build==="hospital"?"on":""}" data-b="hospital"><b>🏥 Build hospital</b><span class="mute">${fm(HOSPITAL_COST)} · includes A&E</span></button>`+(S.build?`<div class="row col"><b>Choose an existing mapped location</b><span class="mute">Only sites inside your unlocked area are shown. New stations are spaced at least 2.2 km from other service stations where possible.</span>${siteOptions(S.build).map((site,i)=>`<button data-site="${S.build}:${i}"><b>${siteLabel(site)}</b><span class="mute">${site.distance.toFixed(1)} km away · ${site.lat.toFixed(4)}, ${site.lng.toFixed(4)}</span></button>`).join("")||`<p class="warn">No suitable mapped locations are available inside your current coverage. Expand your area or choose another city.</p>`}</div>`:"");
+else h=`<p class="mute">Select a section above.</p>`;
 if(h!==render.h){$("#pn").innerHTML=h;render.h=h}
 document.querySelectorAll("[data-cd]").forEach(e=>{const m=S.ms.find(x=>x.id==e.dataset.cd);if(m)e.textContent=stat(m)})}
 function openD(id){S.om=id;S.sel=new Set();drawD()}
@@ -433,7 +433,7 @@ else if(d.b!==undefined){S.build=d.b&&S.build!==d.b?d.b:null;render()}
 else if(d.hu){const h=S.hosp.find(x=>x.id==d.hu);if(h&&h.lv<3&&S.cr>=HOSPITAL_UP[h.lv+1])openHospitalUpgrade(h)}
 else if(d.huc){const [id,index]=d.huc.split(":");const h=S.hosp.find(x=>x.id==id),next=h&&h.lv+1,choice=HOSPITAL_CHOICES[next]?.[+index];if(h&&choice&&next<=3&&S.cr>=HOSPITAL_UP[next]){S.cr-=HOSPITAL_UP[next];h.lv=next;h.facilities.push(choice.name);h.mk.setIcon(icon(`<div class="sk ems">H</div><div class="ml">L${h.lv}</div>`,30,"mk"));toast(h.name+" upgraded: "+choice.name);closeD();render()}}
 else if(d.v){const[i,k]=d.v.split(":"),s=S.st.find(s=>s.id==i);if(S.cr>=U[k].c&&S.vh.filter(v=>v.sid===s.id).length<CAP[s.lv]&&U[k].l<=s.lv){S.cr-=U[k].c;addV(s,k);render()}}
-else if(d.expand!==undefined){const next=COVERAGE[S.coverage+1];if(next&&S.cr>=next.cost){S.cr-=next.cost;S.coverage++;if(coverageRing){const dy=next.km/111.32,dx=next.km/(111.32*Math.max(.2,Math.cos(S.c[0]*Math.PI/180)));coverageRing.setBounds([[S.c[0]-dy,S.c[1]-dx],[S.c[0]+dy,S.c[1]+dx]])}toast("Coverage expanded to "+next.name+" ("+next.km+" km)");render()}}
+else if(d.expandDir){const next=COVERAGE[S.coverage+1],origin=S.zones[S.areaOrigin]||S.zones[0];if(next&&origin&&S.score>=next.score&&S.cr>=next.cost){S.cr-=next.cost;S.coverage++;const gap=origin.km+next.km-.15,latOffset=gap/111.32,lngOffset=gap/(111.32*Math.max(.2,Math.cos(origin.lat*Math.PI/180))),dir=d.expandDir,lat=origin.lat+(dir==="north"?latOffset:dir==="south"?-latOffset:0),lng=origin.lng+(dir==="east"?lngOffset:dir==="west"?-lngOffset:0);addZone(lat,lng,next.km,next.name+" area");S.areaOrigin=S.zones.length-1;toast(next.name+" operational area opened to the "+dir);render()}}
 else if(d.u){const s=S.st.find(s=>s.id==d.u);if(s&&s.lv<3&&S.cr>=UP[s.lv+1])openStationUpgrade(s)}
 else if(d.uc){const [id,index]=d.uc.split(":");const s=S.st.find(x=>x.id==id),next=s&&s.lv+1,choice=UPGRADE_CHOICES[s?.type]?.[next]?.[+index];if(s&&choice&&next<=3&&S.cr>=UP[next]){S.cr-=UP[next];s.lv=next;s.facilities.push(choice.name);toast(s.name+" upgraded: "+choice.name);closeD();render()}}
 else if(d.x!==undefined)closeD();
@@ -452,9 +452,9 @@ if(!r.length)throw 0;begin(+r[0].lat,+r[0].lon)}catch(x){$("#stm").textContent="
 let last, lastDraw=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){spawn();S.spawn=Math.max(30,60-S.done)*(.7+Math.random()*.6)}}if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
 async function begin(lat,lng){
-if(map||begin.b)return;begin.b=1;$("#stm").textContent="Loading real-world station locations...";try{await loadFacilityData()}catch(err){begin.b=0;$("#stm").textContent="Could not load the real-world station data. Please check your connection and try again.";return}$("#stm").textContent="Loading map...";const key="cb1_5tr9_1_b55c9b4778a6b99569c03ecd";OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);$("#st").hidden=true;
+if(map||begin.b)return;begin.b=1;$("#stm").textContent="Loading real-world station locations...";try{await loadFacilityData()}catch(err){begin.b=0;$("#stm").textContent="Could not load the real-world station data. Please check your connection and try again.";return}$("#stm").textContent="Loading map...";const key="cb1_5tr9_1_b55c9b4778a6b99569c03ecd";OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);S.zones=[];S.areaOrigin=0;$("#st").hidden=true;
 map=L.map("map",{preferCanvas:true,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false}).setView(S.c,13);
-coverageRing=L.rectangle([[S.c[0]-COVERAGE[S.coverage].km/111.32,S.c[1]-COVERAGE[S.coverage].km/(111.32*Math.max(.2,Math.cos(S.c[0]*Math.PI/180)))],[S.c[0]+COVERAGE[S.coverage].km/111.32,S.c[1]+COVERAGE[S.coverage].km/(111.32*Math.max(.2,Math.cos(S.c[0]*Math.PI/180)))]],{color:"#2563d6",weight:2,fillColor:"#2563d6",fillOpacity:.045,interactive:false}).addTo(map);
+coverageRings=[];addZone(S.c[0],S.c[1],COVERAGE[0].km,"Starting area")
 if(OFF)drawGrid();else{baseLayer=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${themeMode==="dark"?"dark_all":"voyager"}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,{maxZoom:19,updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map)}if(!OFF&&!key)netWarn("key");
 map.on("zoomend",updateCadZoom);updateCadZoom();map.on("click",()=>{if(S.build)toast("Choose one of the real-world locations in the Build panel")});
 seedStartingStations();
