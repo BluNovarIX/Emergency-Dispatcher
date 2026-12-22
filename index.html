@@ -163,8 +163,10 @@ body.bld .leaflet-container{cursor:crosshair}
 <button id="pz" class="top-control" aria-label="Pause" title="Pause or resume">⏸</button><button id="sp" class="top-control speed-control" aria-label="Game speed" title="Change game speed">1×</button><button id="settingsBtn" class="top-control settings-control" aria-label="Open settings" aria-expanded="false" title="Settings">⚙</button>
 <div id="settingsMenu" hidden role="dialog" aria-label="Game settings">
 <div class="settings-title"><b>Settings</b><button id="settingsClose" aria-label="Close settings">×</button></div>
+<div class="settings-row"><span>Save game</span><button id="saveGameBtn">Save now</button></div>
+<p class="settings-note" id="saveStatus">Game saves automatically every 15 seconds on this device.</p>
 <div class="settings-row"><span>Map appearance</span><button id="themeBtn" aria-label="Switch to light mode">☀ Light</button></div>
-<p class="settings-note">Choose the map and interface appearance. Pause and game speed are always available in the top bar.</p>
+<p class="settings-note">Pause and game speed are always available in the top bar.</p>
 </div>
 </header>
 <main>
@@ -185,6 +187,7 @@ body.bld .leaflet-container{cursor:crosshair}
 <form id="sf"><input id="q" placeholder="Search a city or address" aria-label="Search a city or address"><button class="pri">Start here</button></form>
 <div class="pre" id="pre"></div>
 <p class="warn" id="stm"></p>
+<div id="resumeBox" hidden><p id="resumeInfo" class="mute"></p><button class="pri" id="resumeGameBtn">Continue saved game</button> <button id="discardSaveBtn">Start a new game instead</button></div>
 </div></div>
 <script>
 /* @preserve
@@ -277,6 +280,11 @@ const COVERAGE=[{km:4,cost:0,score:0,name:"Local"},{km:8,cost:3500,score:300,nam
 const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],coverage:0,zones:[],areaOrigin:0,service:"police",frequency:"normal"};
 const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
 const purchasedMissions=new Set();
+const SAVE_KEY="emergency-dispatch-save-v1";let lastAutoSave=0,savingNow=false;
+function saveGame(silent=false){if(!map)return false;try{const clean=a=>a.map(({mk,...x})=>x);const payload={version:1,savedAt:Date.now(),state:{...S,sel:[...S.sel],st:clean(S.st),vh:clean(S.vh),hosp:clean(S.hosp),ms:clean(S.ms),zones:S.zones.map(z=>({...z})),purchased:[...purchasedMissions]},view:{center:map.getCenter(),zoom:map.getZoom()},theme:themeMode};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));lastAutoSave=performance.now();const label="Saved "+new Date(payload.savedAt).toLocaleString();if($("#saveStatus"))$("#saveStatus").textContent=label;if(!silent)toast("Game saved on this device");return true}catch(e){if(!silent)toast("Could not save. Device storage may be full or unavailable.");return false}}
+function readSave(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;const data=JSON.parse(raw);return data&&data.version===1&&data.state&&data.view?data:null}catch(e){return null}}
+function refreshResume(){const data=readSave(),box=$("#resumeBox");if(!box)return;box.hidden=!data;if(data){$("#resumeInfo").textContent="Saved game found · "+new Date(data.savedAt).toLocaleString()+" · "+data.state.done+" completed calls";}}
+function restoreGame(data){Object.assign(S,data.state);S.sel=new Set(data.state.sel||[]);S.st=data.state.st||[];S.vh=data.state.vh||[];S.hosp=data.state.hosp||[];S.ms=data.state.ms||[];S.zones=data.state.zones||[];S.pz=false;S.build=null;S.om=null;S.tab="m";purchasedMissions.clear();for(const id of data.state.purchased||[]){const p=MISSION_PACKS.find(x=>x.id===id);if(p){purchasedMissions.add(id);for(const call of p.calls)if(!SC.some(x=>x[0]===call[0]))SC.push(call)}}}
 let coverageRings=[];
 let map,OFF=0,DLA=.006,DLN=.009,baseLayer=null,themeMode="dark";
 const FAC={fire:[],police:[],ems:[],hospital:[]};
@@ -516,25 +524,36 @@ $("#themeBtn").onclick=()=>setTheme(themeMode==="dark"?"light":"dark");setTheme(
 function closeSettings(){const m=$("#settingsMenu");m.hidden=true;$("#settingsBtn").setAttribute("aria-expanded","false")}
 $("#settingsBtn").onclick=()=>{const m=$("#settingsMenu");m.hidden=!m.hidden;$("#settingsBtn").setAttribute("aria-expanded",String(!m.hidden))};
 $("#settingsClose").onclick=closeSettings;
+$("#saveGameBtn").onclick=()=>saveGame(false);
 document.addEventListener("click",e=>{if(!e.target.closest("#settingsMenu")&&!e.target.closest("#settingsBtn"))closeSettings()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSettings()});
 $("#pz").onclick=()=>{S.pz=!S.pz;$("#pz").textContent=S.pz?"▶":"⏸"};
 $("#sp").onclick=()=>{S.sp=S.sp===1?2:S.sp===2?4:1;$("#sp").textContent=S.sp+"×"};
 $("#ph").onclick=()=>{const m=$("#dock").classList.toggle("min");$("#ph").setAttribute("aria-expanded",!m);$("#ph").setAttribute("aria-label",m?"Open panel":"Minimise panel");setTimeout(()=>map&&map.invalidateSize(),50)};
 $("#pre").innerHTML=CITIES.map(c=>`<button data-c="${c[1]},${c[2]}">${c[0]}</button>`).join("");
+refreshResume();
+$("#resumeGameBtn").onclick=()=>{const data=readSave();if(data)begin(data.state.c[0],data.state.c[1],data);else refreshResume()};
+$("#discardSaveBtn").onclick=()=>{if(confirm("Start a new game? Your saved game will remain available until you overwrite it.")){$("#resumeBox").hidden=true;$("#stm").textContent="Choose your location and start a new game."}};
+window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveGame(true)});
 $("#sf").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();if(!q)return;$("#stm").textContent="Searching...";
 try{const r=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q))).json();
 if(!r.length)throw 0;begin(+r[0].lat,+r[0].lon)}catch(x){$("#stm").textContent="Could not find that place. Check your connection or try another name."}};
 let last, lastDraw=0;
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){spawn();S.spawn=Math.max(30,60-S.done)*({quiet:1.65,normal:1,busy:.7,verybusy:.48}[S.frequency]||1)*(.7+Math.random()*.6)}}if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
-async function begin(lat,lng){
-if(map||begin.b)return;S.service=$("#startService").value||"police";S.frequency=$("#callFrequency").value||"normal";S.spawn=({quiet:50,normal:20,busy:12,verybusy:8}[S.frequency]||20);begin.b=1;$("#stm").textContent="Loading real-world station locations...";try{await loadFacilityData()}catch(err){begin.b=0;$("#stm").textContent="Could not load the real-world station data. Please check your connection and try again.";return}$("#stm").textContent="Loading map...";const key="cb1_5tr9_1_b55c9b4778a6b99569c03ecd";OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);S.zones=[];S.areaOrigin=0;$("#st").hidden=true;
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){spawn();S.spawn=Math.max(30,60-S.done)*({quiet:1.65,normal:1,busy:.7,verybusy:.48}[S.frequency]||1)*(.7+Math.random()*.6)}}if(t-lastAutoSave>15000)saveGame(true);if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
+async function begin(lat,lng,saved=null){
+if(map||begin.b)return;if(saved){restoreGame(saved);setTheme(saved.theme||"dark")}else{S.service=$("#startService").value||"police";S.frequency=$("#callFrequency").value||"normal";S.spawn=({quiet:50,normal:20,busy:12,verybusy:8}[S.frequency]||20)}begin.b=1;$("#stm").textContent="Loading real-world station locations...";try{await loadFacilityData()}catch(err){begin.b=0;$("#stm").textContent="Could not load the real-world station data. Please check your connection and try again.";return}$("#stm").textContent="Loading map...";const key="cb1_5tr9_1_b55c9b4778a6b99569c03ecd";OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);S.zones=[];S.areaOrigin=0;$("#st").hidden=true;
 map=L.map("map",{preferCanvas:true,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false}).setView(S.c,13);
-coverageRings=[];addZone(S.c[0],S.c[1],COVERAGE[0].km,"Starting area")
+coverageRings=[];if(saved){for(const z of S.zones)addZone(z.lat,z.lng,z.km,z.name);map.setView(saved.view.center,saved.view.zoom)}else{S.zones=[];addZone(S.c[0],S.c[1],COVERAGE[0].km,"Starting area")}
 if(OFF)drawGrid();else{baseLayer=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${themeMode==="dark"?"dark_all":"voyager"}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,{maxZoom:19,updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map)}if(!OFF&&!key)netWarn("key");
 map.on("zoomend",updateCadZoom);updateCadZoom();map.on("click",()=>{if(S.build)toast("Choose one of the real-world locations in the Build panel")});
-seedStartingStations(S.service);
-spawn();render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();requestAnimationFrame(loop);setInterval(render,250)}
+if(saved){
+ for(const st of S.st){st.mk=L.marker([st.lat,st.lng],{icon:icon(`<div class="sk ${st.type}">${T[st.type].k}</div><div class="ml"></div>`,26,"mk")}).addTo(map).on("click",()=>openStationMenu(st.id))}
+ for(const h of S.hosp){h.mk=L.marker([h.lat,h.lng],{icon:icon('<div class="sk ems">H</div><div class="ml">A&E</div>',30,"mk")}).addTo(map).on("click",()=>openHospitalMenu(h.id))}
+ for(const v of S.vh){v.mk=L.marker([v.lat,v.lng],{icon:icon(cadVehicle(v.kind),34,"vm"),interactive:false,zIndexOffset:500}).addTo(map);v.mk.getElement().style.display="none"}
+ for(const m of S.ms){m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));if(m.w)m.mk.getElement().classList.add("w")}
+ toast("Saved game loaded")
+ }else{seedStartingStations(S.service);spawn()}
+ render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();lastAutoSave=performance.now();requestAnimationFrame(loop);setInterval(render,250);refreshResume()}
 probe().then(o=>{if(!o){$("#sf").hidden=true;$("#stm").textContent="City search is unavailable in this viewer. Pick a city below."}});
 </script>
 </body>
