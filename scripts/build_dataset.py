@@ -34,17 +34,31 @@ def fetch():
 def classify(t):
     """Keep only primary operational emergency services and explicitly NHS-operated hospitals."""
     a=t.get('amenity'); h=t.get('healthcare'); b=t.get('building'); e=t.get('emergency')
-    # Ignore closed, disused, abandoned or proposed sites.
-    if any(k in t for k in ('disused:amenity','abandoned:amenity','proposed:amenity','construction:amenity')):
+    # Only retain sites that are mapped as operational. OSM is community data,
+    # so explicitly reject lifecycle/status tags that indicate a closed or future site.
+    inactive={'closed','not_operational','not operational','disused','abandoned',
+              'demolished','removed','razed','construction','proposed','planned'}
+    lifecycle=(t.get('lifecycle','')+' '+t.get('operational_status','')+' '+
+               t.get('status','')).casefold().replace('-','_')
+    if any(word.replace(' ','_') in lifecycle for word in inactive):
         return None
-    if t.get('disused') == 'yes' or t.get('abandoned') == 'yes' or t.get('access') == 'private':
+    inactive_keys=('disused:amenity','abandoned:amenity','proposed:amenity',
+                   'construction:amenity','demolished:amenity','removed:amenity',
+                   'disused:emergency','abandoned:emergency','proposed:emergency')
+    if any(k in t and t.get(k) not in ('no','false','0','') for k in inactive_keys):
+        return None
+    if t.get('disused') in ('yes','true','1') or t.get('abandoned') in ('yes','true','1'):
+        return None
+    if t.get('access') == 'private':
         return None
     if a=='fire_station':
         return 'fire'
     if a=='police':
-        # Exclude ancillary police facilities; retain ordinary police stations.
-        subtype=t.get('police','').lower()
-        if subtype in {'detention','custody','office','training','storage','range','checkpoint'}:
+        # Keep actual police stations; exclude public counters and ancillary sites.
+        subtype=t.get('police','').casefold().replace('-','_')
+        if subtype in {'detention','custody','office','training','storage','range',
+                       'checkpoint','community','car_pound','communications',
+                       'administrative','forensics','academy','museum','historic'}:
             return None
         if t.get('amenity') in {'prison','detention'} or t.get('building') in {'prison','detention'}:
             return None
