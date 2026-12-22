@@ -270,7 +270,8 @@ const SC=[
 ["Suspected cardiac event","A caller reports severe chest pain and difficulty breathing.",{amb:1,par:1,ccu:1},12,1600,5],
 ["Water rescue","A person is in difficulty in the water and needs specialist assistance.",{hel:1,res:1,amb:1},17,2900,8],
 ["Major building fire","A large commercial building is alight with reports of people inside.",{eng:3,wat:1,lad:1,cmd:1,amb:2,pat:1},20,4200,8],
-["Search for missing child","A child has gone missing and a coordinated search is required.",{pat:2,k9:1,hel:1},16,2600,8]["Lift rescue","A person is trapped inside a lift and needs assistance.",{eng:1,amb:1},9,650,3],
+["Search for missing child","A child has gone missing and a coordinated search is required.",{pat:2,k9:1,hel:1},16,2600,8],
+["Lift rescue","A person is trapped inside a lift and needs assistance.",{eng:1,amb:1},9,650,3],
  ["Vehicle breakdown","A car has broken down and is obstructing traffic. A recovery truck is required.",{tow:1},8,520,0],
  ["Heavy vehicle breakdown","A lorry has broken down and needs specialist roadside recovery.",{tow:1,rec:1},12,950,4],
 ["Shoplifting suspect","Store security has detained a suspected shoplifter.",{pat:1},6,350,3],
@@ -403,25 +404,30 @@ function spawn(){
   ems:["Medical assistance","A caller has requested an ambulance for a person needing medical assessment.",{amb:1},7,350,0],
   recovery:["Vehicle breakdown","A vehicle has broken down and needs roadside recovery.",{tow:1},8,300,0]
  };
- const serviceFor=sc=>U[Object.keys(sc[2])[0]]?.s||null;
  const available=S.st.filter(st=>S.vh.some(v=>v.sid===st.id&&v.kind===BASE[st.type]));
- if(!available.length)return false;
- let choices=[];
- for(const sc of SC.filter(missionEligible)){
-  const service=serviceFor(sc);
-  if(service&&available.some(st=>st.type===service))choices.push(sc);
+ const fallbackOptions=available.map(st=>({sc:fallbacks[st.type],st})).filter(x=>x.sc);
+ if(!fallbackOptions.length)return false;
+ // Start with a guaranteed call for a service that the player actually owns.
+ let chosen=fallbackOptions[Math.random()*fallbackOptions.length|0];
+ // Introduce more complex calls only after the player has completed an incident.
+ if(S.done>0&&Math.random()<.25){
+  const advanced=SC.filter(sc=>{
+   if(/breakdown/i.test(sc[0])&&!S.st.some(st=>st.type==="recovery"))return false;
+   if(sc[5]>S.done||S.score<sc[5]*100||!Object.entries(sc[2]).every(([k,n])=>ownedCount(k)>=n))return false;
+   const primary=Object.keys(sc[2])[0],service=U[primary]?.s;
+   if(!available.some(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary)))return false;
+   const patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
+   if(patient&&!hospitalForPatient(patient))return false;
+   if(prisoner&&(!custodyStation()||ownedCount("van")<1))return false;
+   return true;
+  });
+  if(advanced.length){
+   const sc=advanced[Math.random()*advanced.length|0],primary=Object.keys(sc[2])[0],service=U[primary]?.s;
+   const origins=available.filter(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
+   if(origins.length)chosen={sc,st:origins.sort((a,b)=>kmBetween(a,{lat:S.c[0],lng:S.c[1]})-kmBetween(b,{lat:S.c[0],lng:S.c[1]}))[0]};
+  }
  }
- // Keep a simple, service-specific incident available from the outset,
- // even when the main mission pool contains more advanced call types.
- for(const st of available){
-  const fallback=fallbacks[st.type];
-  if(fallback&&!choices.some(sc=>sc[0]===fallback[0]))choices.push(fallback);
- }
- if(!choices.length)return false;
- const sc=choices[Math.random()*choices.length|0],primary=Object.keys(sc[2])[0],service=U[primary]?.s;
- const origins=available.filter(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
- const origin=origins.sort((a,b)=>kmBetween(a,{lat:S.c[0],lng:S.c[1]})-kmBetween(b,{lat:S.c[0],lng:S.c[1]}))[0];
- if(!origin)return false;
+ const {sc,st:origin}=chosen;
  const patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
  const hospital=patient?hospitalForPatient(patient):null,custody=prisoner?custodyStation():null;
  if(patient&&!hospital||prisoner&&(!custody||ownedCount("van")<1))return false;
