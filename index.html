@@ -177,11 +177,11 @@ main{position:relative;display:block}#mw{height:100%;width:100%}
 .leaflet-container{background:var(--bg)}
 .rd{stroke:var(--mute);stroke-opacity:.35;stroke-linecap:round}
 /* All detail, dispatch and upgrade menus use the same compact top-left pop-out. */
-#md{position:fixed;top:48px;left:10px;right:auto;bottom:auto;width:min(270px,calc(100vw - 20px));height:auto;max-height:calc(100dvh - 60px);background:transparent;display:block;z-index:1300;pointer-events:none}
+#md{position:fixed;top:48px;left:10px;right:auto;bottom:auto;width:min(270px,calc(100vw - 20px));height:auto;max-height:calc(100dvh - 60px);background:transparent;display:block;z-index:1300;pointer-events:auto;touch-action:manipulation}
 #md .card{pointer-events:auto;background:var(--panel);width:100%;max-width:none;max-height:calc(100dvh - 60px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:7px;overscroll-behavior:contain}
 @media(min-width:820px){#md{top:54px;left:14px;width:280px;max-height:calc(100dvh - 66px)}#md .card{max-height:calc(100dvh - 66px);border-radius:12px}}
 @media(max-width:600px){
- #md{top:44px;left:7px;width:min(220px,calc(100vw - 14px));max-height:calc(100dvh - 52px)}
+ #md{top:44px;left:7px;width:min(220px,calc(100vw - 14px));max-height:calc(100dvh - 52px);pointer-events:auto;touch-action:manipulation}
  #md .card{width:100%;max-width:100%;max-height:calc(100dvh - 52px);padding:7px;gap:5px;border-radius:10px}
  .card .mh{font-size:14px;min-height:28px}
  .card p{font-size:12px;line-height:1.35}
@@ -674,7 +674,7 @@ else if(d.siteCancel){clearPlacement();render()}
 else if(d.siteConfirm){const type=S.build,site=placementSites[placementIndex];if(!site)return toast("Choose a mapped location first");const cost=type==="hospital"?HOSPITAL_COST:COST;if(S.cr<cost)return toast("Not enough credits");S.cr-=cost;if(type==="hospital"){const h=addH(site.lat,site.lng,site);toast(h.name+" hospital built at mapped site")}else{addS(type,site.lat,site.lng,2,site);toast(T[type].n+" station built at "+siteLabel(site))}clearPlacement();drawCoverage();render()}
 else if(d.buildDc){if(S.st.length+S.hosp.length<DISPATCH_BUILDING_LIMIT)return toast("Build 5 stations or hospitals first");if((S.dc||[]).length)return toast("You already have a dispatch centre");if(S.cr<DISPATCH_CENTRE_COST)return toast("Not enough credits");S.cr-=DISPATCH_CENTRE_COST;addDispatchCentre(map.getCenter().lat,map.getCenter().lng)}
 else if(d.dcToggle){const dc=S.dc.find(x=>x.id==d.dcToggle);if(dc){dc.auto=!dc.auto;toast("Automatic dispatch "+(dc.auto?"enabled":"disabled"));render();openDispatchCentreMenu(dc.id)}}
-else if(d.m)openD(+d.m);
+else if(d.m!==undefined)openD(Number(d.m));
 else if(d.unitTab!==undefined){S.unitFilter=d.unitTab;render()}
 else if(d.manageStation){openStationMenu(+d.manageStation)}
 else if(d.saveStation){const st=S.st.find(x=>x.id==d.saveStation),val=$("#station-name")?.value.trim();if(st&&val){st.name=val;toast("Station renamed");render();openStationMenu(st.id)}}
@@ -693,7 +693,7 @@ else if(d.v){const[i,k]=d.v.split(":"),s=S.st.find(s=>s.id==i);if(s&&k==="van"&&
 else if(d.u){const s=S.st.find(s=>s.id==d.u);if(s&&s.lv<3&&S.cr>=UP[s.lv+1])openStationUpgrade(s)}
 else if(d.uc){const [id,index]=d.uc.split(":");const s=S.st.find(x=>x.id==id),next=s&&s.lv+1,choice=UPGRADE_CHOICES[s?.type]?.[next]?.[+index];if(s&&choice&&next<=3&&S.cr>=UP[next]){S.cr-=UP[next];s.lv=next;s.facilities.push(choice.name);drawCoverage();toast(s.name+" upgraded: "+choice.name);closeD();render()}}
 else if(d.x!==undefined)closeD();
-else if(d.pick){const i=+d.pick;S.sel.has(i)?S.sel.delete(i):S.sel.add(i);drawD()}
+else if(d.pick!==undefined){const i=Number(d.pick);if(Number.isFinite(i)){S.sel.has(i)?S.sel.delete(i):S.sel.add(i);drawD()}}
 else if(d.auto!==undefined&&m){S.sel=new Set();const A=S.vh.filter(ok).sort((a,b)=>eta(a,m)-eta(b,m));for(const k of NK(m)){let n=m.need[k]-asgN(m,k);for(const v of A)if(n>0&&v.kind===k){S.sel.add(v.id);n--}}drawD()}
 else if(d.recall!==undefined&&m){m.w=false;m.mk.getElement().classList.remove("w");release(m);toast("Units recalled");closeD();render()}
 else if(d.go!==undefined&&m){let n=0;for(const v of S.vh)if(S.sel.has(v.id)&&ok(v)){v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);n++}toast("Dispatched "+n+(n>1?" units":" unit"));closeD();render()}});
