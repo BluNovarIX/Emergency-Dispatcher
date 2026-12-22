@@ -36,8 +36,11 @@ def classify(t):
     a=t.get('amenity'); h=t.get('healthcare'); b=t.get('building'); e=t.get('emergency')
     # Museums and heritage displays are not operational stations, even if mis-tagged.
     name=t.get('name','').casefold()
+    # Reject former/heritage attractions and other non-operational lookalikes.
     if (t.get('tourism')=='museum' or a=='museum' or t.get('historic')=='museum'
-        or t.get('police','').casefold()=='museum' or 'museum' in name):
+        or t.get('police','').casefold() in {'museum','historic'}
+        or any(term in name for term in ('museum','former','smallest police station','heritage','visitor centre','tourist attraction'))
+        or name.startswith(('old police station','old fire station','old ambulance station'))):
         return None
     # Only retain sites that are mapped as operational. OSM is community data,
     # so explicitly reject lifecycle/status tags that indicate a closed or future site.
@@ -51,7 +54,12 @@ def classify(t):
                    'construction:amenity','demolished:amenity','removed:amenity',
                    'disused:emergency','abandoned:emergency','proposed:emergency',
                    'disused:fire_station','abandoned:fire_station','closed:amenity',
-                   'closed:emergency','closed:fire_station')
+                   'closed:emergency','closed:fire_station','disused:police',
+                   'abandoned:police','closed:police','demolished:police',
+                   'removed:police','proposed:police','construction:police',
+                   'disused:ambulance_station','abandoned:ambulance_station',
+                   'closed:ambulance_station','demolished:fire_station',
+                   'removed:fire_station','proposed:fire_station','construction:fire_station')
     if any(k in t and t.get(k) not in ('no','false','0','') for k in inactive_keys):
         return None
     if t.get('disused') in ('yes','true','1') or t.get('abandoned') in ('yes','true','1'):
