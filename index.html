@@ -382,6 +382,7 @@ function spawn(){
  if(patient&&!hospital||prisoner&&(!custody||ownedCount("van")<1))return;
  const zone=S.zones[Math.random()*S.zones.length|0]||{lat:S.c[0],lng:S.c[1],km:COVERAGE[0].km},radius=zone.km,dy=(Math.random()*2-1)*radius/111.32,dx=(Math.random()*2-1)*radius/(111.32*Math.max(.2,Math.cos(zone.lat*Math.PI/180))),q=sn([zone.lat+dy,zone.lng+dx]);
  const m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:sc[4],ttl:240,w:false,p:0,elapsed:0,escalated:false,patient:patient||null,prisoner:prisoner||null,hospitalId:hospital?.id||null,custodyId:custody?.id||null};
+ if(prisoner)m.need.van=1;
  if(hospital)hospital.reserved=(hospital.reserved||0)+1;if(custody)custody.cellsReserved=(custody.cellsReserved||0)+1;
  m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));S.ms.push(m);toast("🚨 New call: "+m.title)
 }
