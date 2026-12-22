@@ -170,6 +170,8 @@ body.bld .leaflet-container{cursor:crosshair}
 <div class="settings-row"><label for="autoSaveInterval">Autosave interval</label><select id="autoSaveInterval" aria-label="Autosave interval"><option value="5">Every 5 seconds</option><option value="15">Every 15 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every 60 seconds</option></select></div>
 <p class="settings-note" id="saveStatus">Game saves automatically every 15 seconds on this device.</p>
 <div class="settings-row"><span>Map appearance</span><button id="themeBtn" aria-label="Switch to light mode">☀ Light</button></div>
+<div class="settings-row"><span>Start over</span><button id="eraseSaveBtn" style="border-color:#c43b3b;color:#c43b3b">Erase all save data</button></div>
+<p class="settings-note">Erasing save data permanently removes the saved game on this device and returns to the start screen.</p>
 <p class="settings-note">Pause and game speed are always available in the top bar.</p>
 </div>
 </header>
@@ -287,8 +289,8 @@ const SC=[
 const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],service:"police",frequency:"normal"};
 const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
 const purchasedMissions=new Set();
-const SAVE_KEY="emergency-dispatch-save-v1",AUTO_SAVE_KEY="ed-autosave-interval";let autoSaveSeconds=15;try{const savedInterval=Number(localStorage.getItem(AUTO_SAVE_KEY));if([5,15,30,60].includes(savedInterval))autoSaveSeconds=savedInterval}catch(e){}let lastAutoSave=0,savingNow=false;
-function saveGame(silent=false){if(!map)return false;try{const clean=a=>a.map(({mk,...x})=>x);const payload={version:1,savedAt:Date.now(),state:{...S,sel:[...S.sel],st:clean(S.st),vh:clean(S.vh),hosp:clean(S.hosp),ms:clean(S.ms),purchased:[...purchasedMissions]},view:{center:map.getCenter(),zoom:map.getZoom()},theme:themeMode};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));lastAutoSave=performance.now();const label="Saved "+new Date(payload.savedAt).toLocaleString();if($("#saveStatus"))$("#saveStatus").textContent=label;if(!silent)toast("Game saved on this device");return true}catch(e){if(!silent)toast("Could not save. Device storage may be full or unavailable.");return false}}
+const SAVE_KEY="emergency-dispatch-save-v1",AUTO_SAVE_KEY="ed-autosave-interval";let autoSaveSeconds=15;let suppressSaveOnExit=false;try{const savedInterval=Number(localStorage.getItem(AUTO_SAVE_KEY));if([5,15,30,60].includes(savedInterval))autoSaveSeconds=savedInterval}catch(e){}let lastAutoSave=0,savingNow=false;
+function saveGame(silent=false){if(suppressSaveOnExit||!map)return false;try{const clean=a=>a.map(({mk,...x})=>x);const payload={version:1,savedAt:Date.now(),state:{...S,sel:[...S.sel],st:clean(S.st),vh:clean(S.vh),hosp:clean(S.hosp),ms:clean(S.ms),purchased:[...purchasedMissions]},view:{center:map.getCenter(),zoom:map.getZoom()},theme:themeMode};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));lastAutoSave=performance.now();const label="Saved "+new Date(payload.savedAt).toLocaleString();if($("#saveStatus"))$("#saveStatus").textContent=label;if(!silent)toast("Game saved on this device");return true}catch(e){if(!silent)toast("Could not save. Device storage may be full or unavailable.");return false}}
 function readSave(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;const data=JSON.parse(raw);return data&&data.version===1&&data.state&&data.view?data:null}catch(e){return null}}
 function refreshResume(){const data=readSave(),box=$("#resumeBox");if(!box)return;box.hidden=!data;if(data){$("#resumeInfo").textContent="Saved game found · "+new Date(data.savedAt).toLocaleString()+" · "+data.state.done+" completed calls";}}
 function restoreGame(data){Object.assign(S,data.state);S.sel=new Set(data.state.sel||[]);S.st=data.state.st||[];S.vh=data.state.vh||[];S.hosp=data.state.hosp||[];S.ms=data.state.ms||[];delete S.zones;delete S.coverage;delete S.areaOrigin;S.pz=false;S.build=null;S.om=null;S.tab="m";purchasedMissions.clear();for(const id of data.state.purchased||[]){const p=MISSION_PACKS.find(x=>x.id===id);if(p){purchasedMissions.add(id);for(const call of p.calls)if(!SC.some(x=>x[0]===call[0]))SC.push(call)}}}
@@ -394,16 +396,31 @@ function missionEligible(sc){
  return true;
 }
 function spawn(){
- if(S.ms.length>=Math.min(8,3+(S.done/3|0)))return;
- const P=SC.filter(missionEligible);if(!P.length)return;
+ if(S.ms.length>=Math.min(8,3+(S.done/3|0)))return false;
+ let P=SC.filter(missionEligible);
+ if(!P.length){
+  const fallbacks={
+   fire:["Fire alarm activation","A local fire alarm has been activated. Fire crews are requested to investigate.",{eng:1},7,350,0],
+   police:["Suspicious activity","A caller has reported suspicious activity nearby. Officers are requested to investigate.",{pat:1},7,300,0],
+   ems:["Medical assistance","A caller has requested an ambulance for a person needing medical assessment.",{amb:1},7,350,0],
+   recovery:["Vehicle breakdown","A vehicle has broken down and needs roadside recovery.",{tow:1},8,300,0]
+  };
+  const available=[...new Set(S.st.filter(st=>S.vh.some(v=>v.type===st.type&&v.kind===({fire:"eng",police:"pat",ems:"amb",recovery:"tow"}[st.type]))).map(st=>st.type))];
+  P=available.map(k=>fallbacks[k]).filter(Boolean);
+ }
+ if(!P.length)return false;
  const sc=P[Math.random()*P.length|0],patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
  const hospital=patient?hospitalForPatient(patient):null,custody=prisoner?custodyStation():null;
- if(patient&&!hospital||prisoner&&(!custody||ownedCount("van")<1))return;
- const recoveryCall=/breakdown/i.test(sc[0]),origins=S.st.filter(x=>recoveryCall?x.type==="recovery":x.type!=="recovery"),origin=origins[Math.random()*origins.length|0];if(!origin)return;const radius=stationRadius(origin),angle=Math.random()*Math.PI*2,distance=Math.sqrt(Math.random())*radius,dy=Math.sin(angle)*distance/111.32,dx=Math.cos(angle)*distance/(111.32*Math.max(.2,Math.cos(origin.lat*Math.PI/180))),q=sn([origin.lat+dy,origin.lng+dx]);
+ if(patient&&!hospital||prisoner&&(!custody||ownedCount("van")<1))return false;
+ const recoveryCall=/breakdown/i.test(sc[0]),origins=S.st.filter(x=>recoveryCall?x.type==="recovery":x.type!=="recovery");
+ const origin=origins[Math.random()*origins.length|0];if(!origin)return false;
+ const radius=stationRadius(origin),angle=Math.random()*Math.PI*2,distance=Math.sqrt(Math.random())*radius;
+ const dy=Math.sin(angle)*distance/111.32,dx=Math.cos(angle)*distance/(111.32*Math.max(.2,Math.cos(origin.lat*Math.PI/180))),q=sn([origin.lat+dy,origin.lng+dx]);
  const m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:sc[4],ttl:240,w:false,p:0,elapsed:0,escalated:false,patient:patient||null,prisoner:prisoner||null,hospitalId:hospital?.id||null,custodyId:custody?.id||null};
  if(prisoner)m.need.van=1;
  if(hospital)hospital.reserved=(hospital.reserved||0)+1;if(custody)custody.cellsReserved=(custody.cellsReserved||0)+1;
- m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));S.ms.push(m);toast("🚨 New call: "+m.title)
+ m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));
+ S.ms.push(m);toast("🚨 New call: "+m.title);return true
 }
 function release(m){for(const v of S.vh)if(v.mid===m.id){const s=S.st.find(s=>s.id===v.sid);v.mid=null;v.status="back";go(v,[s.lat,s.lng])}}
 function finish(m,good){
@@ -535,6 +552,7 @@ function closeSettings(){const m=$("#settingsMenu");m.hidden=true;$("#settingsBt
 $("#settingsBtn").onclick=()=>{const m=$("#settingsMenu");m.hidden=!m.hidden;$("#settingsBtn").setAttribute("aria-expanded",String(!m.hidden))};
 $("#settingsClose").onclick=closeSettings;
 $("#saveGameBtn").onclick=()=>saveGame(false);
+$("#eraseSaveBtn").onclick=()=>{if(!confirm("WARNING: This will permanently erase your saved Emergency Dispatch game from this device. This cannot be undone. Continue?"))return;if(!confirm("FINAL CHECK: Are you absolutely sure you want to delete ALL saved game data and start again from scratch?"))return;suppressSaveOnExit=true;try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(AUTO_SAVE_KEY)}catch(err){}toast("Saved game data erased. Restarting...");setTimeout(()=>window.location.reload(),150)};
 $("#autoSaveInterval").value=String(autoSaveSeconds);$("#autoSaveInterval").onchange=e=>{const n=Number(e.target.value);if(![5,15,30,60].includes(n))return;autoSaveSeconds=n;try{localStorage.setItem(AUTO_SAVE_KEY,String(n))}catch(err){}$("#saveStatus").textContent="Game saves automatically every "+n+" seconds on this device.";lastAutoSave=performance.now()};
 document.addEventListener("click",e=>{if(!e.target.closest("#settingsMenu")&&!e.target.closest("#settingsBtn"))closeSettings()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSettings()});
@@ -573,7 +591,7 @@ $("#sf").onsubmit=async e=>{
  }catch(x){pre.replaceChildren();$("#stm").textContent="Location search could not connect. Check your connection and try again."}
 };
 let last, lastDraw=0;
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){spawn();S.spawn=Math.max(30,60-S.done)*({quiet:1.65,normal:1,busy:.7,verybusy:.48}[S.frequency]||1)*(.7+Math.random()*.6)}}if(t-lastAutoSave>autoSaveSeconds*1000)saveGame(true);if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){const created=spawn();S.spawn=created?Math.max(30,60-S.done)*({quiet:1.65,normal:1,busy:.7,verybusy:.48}[S.frequency]||1)*(.7+Math.random()*.6):10}}if(t-lastAutoSave>autoSaveSeconds*1000)saveGame(true);if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
 async function begin(lat,lng,saved=null){
 if(map||begin.b)return;if(saved){restoreGame(saved);setTheme(saved.theme||"dark")}else{S.service=$("#startService").value||"police";S.frequency=$("#callFrequency").value||"normal";S.spawn=({quiet:50,normal:20,busy:12,verybusy:8}[S.frequency]||20)}begin.b=1;$("#stm").textContent="Loading real-world station locations...";try{await loadFacilityData()}catch(err){begin.b=0;$("#stm").textContent="Could not load the real-world station data. Please check your connection and try again.";return}$("#stm").textContent="Loading map...";const key="cb1_5tr9_1_b55c9b4778a6b99569c03ecd";OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);if(!saved)S.zones=[];S.areaOrigin=0;$("#st").hidden=true;
 map=L.map("map",{preferCanvas:true,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false}).setView(S.c,13);
