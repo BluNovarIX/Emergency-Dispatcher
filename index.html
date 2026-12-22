@@ -410,9 +410,56 @@ const SC=[
 ["Aircraft emergency","An aircraft has reported an emergency and needs a specialist response.",{eng:2,cmd:1,amb:1,pat:1},18,3600,8],
 ["Railway incident","A person is reported injured near a railway line.",{pat:1,amb:1,res:1},15,2250,8],
 ["Large outdoor search","A vulnerable adult is missing in open countryside.",{pat:1,k9:1,hel:1},16,2500,8],
+["Chimney fire","Smoke and flames are coming from the roof of a residential property.",{eng:1,lad:1},9,650,2],
+["Electrical substation fire","A fire has been reported at an electrical substation. Crews must assess the hazard.",{eng:2,cmd:1},14,1700,5],
+["Vehicle fire","A car is well alight in a residential street.",{eng:1,pat:1},9,650,2],
+["Bin fire","A wheelie bin fire is threatening nearby parked vehicles.",{eng:1},6,300,0],
+["Commercial kitchen fire","A fire has started in the kitchen of a restaurant during service.",{eng:2,lad:1,amb:1},12,1400,4],
+["Smoke alarm activation","A smoke alarm is sounding in a block of flats and nobody is answering the door.",{eng:1},7,400,0],
+["Automatic fire alarm","A commercial fire alarm has activated. Staff report no visible smoke.",{eng:1},6,300,0],
+["Person locked in building","A vulnerable person is locked inside a property and cannot be contacted.",{eng:1,pat:1},8,550,2],
+["Animal rescue","A dog has fallen into a drainage channel and cannot climb out.",{res:1},9,650,3],
+["Flooded road","Floodwater is making a local road impassable and vehicles are stranded.",{eng:1,wat:1,pat:1},11,1150,3],
+["Storm damage","A fallen tree has damaged a property and is blocking the road.",{eng:1,pat:1},9,700,2],
+["Person trapped at height","A worker is stranded on a roof following an equipment failure.",{lad:1,eng:1,amb:1},12,1300,5],
+["Industrial machinery entrapment","A worker is trapped in machinery at a factory.",{res:1,eng:1,amb:1},14,1850,5],
+["Hazardous materials alarm","A workplace reports an unknown hazardous substance and possible exposure.",{res:1,eng:1,amb:1,pat:1},15,2100,6],
+["Fuel spill","A large fuel spill is creating a hazard at a roadside premises.",{eng:1,res:1,pat:1},11,1200,4],
+["Person collapsed in public","A member of the public has collapsed at a busy public location.",{amb:1},7,450,0],
+["Breathing difficulty","A caller reports an adult with severe difficulty breathing.",{amb:1,par:1},9,850,2],
+["Seizure","A person is having a seizure and needs urgent medical assessment.",{amb:1},8,600,0],
+["Serious fall","An older person has fallen and may have sustained a serious injury.",{amb:1,par:1},9,750,2],
+["Diabetic emergency","A person with diabetes is confused and becoming unresponsive.",{amb:1,par:1},9,800,2],
+["Severe allergic reaction","A caller reports a rapidly developing allergic reaction.",{amb:1,ccu:1},12,1250,5],
+["Child injured","A child has been injured during a sports activity and needs assessment.",{amb:1},8,550,0],
+["Mental health welfare concern","A vulnerable person is in crisis and requires a safe, coordinated response.",{amb:1,pat:1},11,950,3],
+["Unconscious person","A caller has found an unconscious person in a public place.",{amb:1,par:1},9,850,2],
+["Roadside medical emergency","A driver has become unwell and is stopped at the roadside.",{amb:1,pat:1},9,800,2],
+["Shop burglary alarm","A shop alarm has activated and a possible break-in is reported.",{pat:1},7,450,0],
+["Residential burglary","A homeowner has returned to find their property has been broken into.",{pat:1},8,500,0],
+["Vehicle theft reported","A vehicle owner reports their car stolen from outside their home.",{pat:1},7,450,0],
+["Suspected drink driver","A caller reports a vehicle being driven erratically through town.",{pat:1,mot:1},9,750,2],
+["Road traffic obstruction","A vehicle is blocking a busy road and creating a danger to other drivers.",{pat:1,mot:1},8,600,2],
+["Neighbour dispute","A dispute between neighbours has escalated and police assistance is requested.",{pat:1},7,400,0],
+["Public nuisance","Reports of disorderly behaviour are coming from a town centre location.",{pat:1},7,400,0],
+["Assault with serious injury","A violent assault has left one person seriously injured.",{pat:2,amb:1},11,1150,3],
+["Threats with a weapon","Police are requested after reports of a person threatening others with a weapon.",{pat:2,swat:1},14,1900,6],
+["Suspicious package","A suspicious unattended package has been reported in a busy public area.",{pat:2},10,850,3],
+["Missing vulnerable adult","A vulnerable adult has gone missing and requires an urgent search.",{pat:1,k9:1},11,1000,3],
+["Concern for welfare","A caller is concerned for someone who has not been seen or heard from.",{pat:1},7,400,0],
+["Roadside breakdown - flat tyre","A car has a flat tyre in an unsafe roadside location and needs recovery.",{tow:1},7,400,0],
+["Roadside breakdown - engine failure","A vehicle has suffered engine failure and is blocking a narrow road.",{tow:1},8,500,0],
+["Heavy goods vehicle recovery","A lorry has broken down and is obstructing a major route.",{tow:1,rec:1},12,1050,4],
+["Electric vehicle incident","An electric vehicle has been involved in a collision and requires specialist assessment.",{eng:1,res:1,pat:1},13,1600,5],
+["Multiple vehicle collision","Several vehicles have collided at a busy junction with injuries reported.",{pat:2,amb:2,res:1},14,1900,5],
+["Cyclist struck by vehicle","A cyclist has been hit by a car and is reported injured.",{pat:1,amb:1},10,900,2],
+["Pedestrian road collision","A pedestrian has been struck by a vehicle. The road is partially blocked.",{pat:1,amb:1},10,950,2],
+["Rail crossing obstruction","A vehicle is stuck near a level crossing and the railway operator has raised an alarm.",{pat:1,eng:1},11,1100,4],
+["Power outage assistance","A power failure has affected a care facility and vulnerable residents need help.",{eng:1,amb:1},10,850,3],
+["Multi-agency building evacuation","A reported structural fault has triggered an evacuation of a public building.",{eng:1,pat:2,amb:1},13,1700,5],
 ];
 
-const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],dc:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],service:"police",frequency:"normal"};
+const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],dc:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],service:"police",frequency:"normal",recentCalls:[]};
 const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
 const purchasedMissions=new Set();
 const DISPATCH_BUILDING_LIMIT=5,DISPATCH_CENTRE_COST=12000,DISPATCH_CENTRE_RADIUS=20;
@@ -420,7 +467,7 @@ const SAVE_KEY="emergency-dispatch-save-v1",AUTO_SAVE_KEY="ed-autosave-interval"
 function saveGame(silent=false){if(suppressSaveOnExit||!map)return false;try{const clean=a=>a.map(({mk,...x})=>x);const payload={version:1,savedAt:Date.now(),state:{...S,dc:clean(S.dc||[]),sel:[...S.sel],st:clean(S.st),vh:clean(S.vh),hosp:clean(S.hosp),ms:clean(S.ms),purchased:[...purchasedMissions]},view:{center:map.getCenter(),zoom:map.getZoom()},theme:themeMode};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));lastAutoSave=performance.now();const label="Saved "+new Date(payload.savedAt).toLocaleString();if($("#saveStatus"))$("#saveStatus").textContent=label;if(!silent)toast("Game saved on this device");return true}catch(e){if(!silent)toast("Could not save. Device storage may be full or unavailable.");return false}}
 function readSave(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;const data=JSON.parse(raw);return data&&data.version===1&&data.state&&data.view?data:null}catch(e){return null}}
 function refreshResume(){const data=readSave(),box=$("#resumeBox");if(!box)return;box.hidden=!data;if(data){$("#resumeInfo").textContent="Saved game found · "+new Date(data.savedAt).toLocaleString()+" · "+data.state.done+" completed calls";}}
-function restoreGame(data){Object.assign(S,data.state);S.sel=new Set(data.state.sel||[]);S.st=data.state.st||[];S.vh=data.state.vh||[];S.hosp=data.state.hosp||[];S.ms=data.state.ms||[];S.dc=data.state.dc||[];delete S.zones;delete S.coverage;delete S.areaOrigin;S.pz=false;S.build=null;S.om=null;S.tab="m";purchasedMissions.clear();for(const id of data.state.purchased||[]){const p=MISSION_PACKS.find(x=>x.id===id);if(p){purchasedMissions.add(id);for(const call of p.calls)if(!SC.some(x=>x[0]===call[0]))SC.push(call)}}}
+function restoreGame(data){Object.assign(S,data.state);S.sel=new Set(data.state.sel||[]);S.st=data.state.st||[];S.vh=data.state.vh||[];S.hosp=data.state.hosp||[];S.ms=data.state.ms||[];S.dc=data.state.dc||[];S.recentCalls=data.state.recentCalls||[];delete S.zones;delete S.coverage;delete S.areaOrigin;S.pz=false;S.build=null;S.om=null;S.tab="m";purchasedMissions.clear();for(const id of data.state.purchased||[]){const p=MISSION_PACKS.find(x=>x.id===id);if(p){purchasedMissions.add(id);for(const call of p.calls)if(!SC.some(x=>x[0]===call[0]))SC.push(call)}}}
 let coverageRings=[],placementSites=[],placementIndex=0,placementMarker=null;
 let map,OFF=0,DLA=.006,DLN=.009,baseLayer=null,themeMode="dark";
 const FAC={fire:[],police:[],ems:[],hospital:[],recovery:[]};
@@ -534,27 +581,24 @@ function spawn(){
   recovery:["Vehicle breakdown","A vehicle has broken down and needs roadside recovery.",{tow:1},8,300,0]
  };
  const available=S.st.filter(st=>S.vh.some(v=>v.sid===st.id&&v.kind===BASE[st.type]));
- const fallbackOptions=available.map(st=>({sc:fallbacks[st.type],st})).filter(x=>x.sc);
- if(!fallbackOptions.length)return false;
- // Start with a guaranteed call for a service that the player actually owns.
- let chosen=fallbackOptions[Math.random()*fallbackOptions.length|0];
- // Introduce more complex calls only after the player has completed an incident.
- if(S.done>0&&Math.random()<.25){
-  const advanced=SC.filter(sc=>{
-   if(/breakdown/i.test(sc[0])&&!S.st.some(st=>st.type==="recovery"))return false;
-   if(sc[5]>S.done||S.score<sc[5]*100||!Object.entries(sc[2]).every(([k,n])=>ownedCount(k)>=n))return false;
-   const primary=Object.keys(sc[2])[0],service=U[primary]?.s;
-   if(!available.some(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary)))return false;
-   const patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
-   if(patient&&!hospitalForPatient(patient))return false;
-   if(prisoner&&(!custodyStation()||ownedCount("van")<1))return false;
-   return true;
-  });
-  if(advanced.length){
-   const sc=advanced[Math.random()*advanced.length|0],primary=Object.keys(sc[2])[0],service=U[primary]?.s;
-   const origins=available.filter(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
-   if(origins.length)chosen={sc,st:origins.sort((a,b)=>kmBetween(a,{lat:S.c[0],lng:S.c[1]})-kmBetween(b,{lat:S.c[0],lng:S.c[1]}))[0]};
-  }
+ if(!available.length)return false;
+ const eligible=SC.filter(sc=>{
+  if(!missionEligible(sc))return false;
+  const primary=Object.keys(sc[2])[0],service=U[primary]?.s;
+  return !!service&&available.some(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
+ });
+ const recent=S.recentCalls||[];
+ const fresh=eligible.filter(sc=>!recent.includes(sc[0]));
+ const pool=fresh.length?fresh:eligible;
+ let chosen=null;
+ if(pool.length){
+  const sc=pool[Math.random()*pool.length|0],primary=Object.keys(sc[2])[0],service=U[primary].s;
+  const origins=available.filter(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
+  chosen={sc,st:origins.sort((a,b)=>kmBetween(a,{lat:S.c[0],lng:S.c[1]})-kmBetween(b,{lat:S.c[0],lng:S.c[1]}))[0]};
+ }else{
+  const fallbackOptions=available.map(st=>({sc:fallbacks[st.type],st})).filter(x=>x.sc);
+  if(!fallbackOptions.length)return false;
+  chosen=fallbackOptions[Math.random()*fallbackOptions.length|0];
  }
  const {sc,st:origin}=chosen;
  const patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
@@ -566,7 +610,7 @@ function spawn(){
  if(prisoner)m.need.van=1;
  if(hospital)hospital.reserved=(hospital.reserved||0)+1;if(custody)custody.cellsReserved=(custody.cellsReserved||0)+1;
  m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));
- S.ms.push(m);toast("🚨 New call: "+m.title);autoDispatchCall(m);return true
+ S.ms.push(m);S.recentCalls=[...(S.recentCalls||[]),sc[0]].slice(-8);toast("🚨 New call: "+m.title);autoDispatchCall(m);return true
 }
 function autoDispatchCall(m){const centre=(S.dc||[]).find(dc=>dc.auto&&hav([dc.lat,dc.lng],[m.lat,m.lng])<=dc.radius*1000);if(!centre)return 0;let sent=0;const available=S.vh.filter(ok);for(const k of NK(m)){let needed=m.need[k]-asgN(m,k);const units=available.filter(v=>v.kind===k&&!v.mid).sort((a,b)=>hav([a.lat,a.lng],[m.lat,m.lng])-hav([b.lat,b.lng],[m.lat,m.lng]));for(const v of units){if(needed<=0)break;v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);needed--;sent++}}if(sent)toast("Dispatch centre assigned "+sent+" unit"+(sent===1?"":"s")+" automatically");return sent}
 function release(m){for(const v of S.vh)if(v.mid===m.id){const s=S.st.find(s=>s.id===v.sid);v.mid=null;v.status="back";go(v,[s.lat,s.lng])}}
