@@ -464,7 +464,7 @@ async function loadFacilityData(){
  const base="https://raw.githubusercontent.com/BluNovarIX/Emergency-Dispatcher/main/data/emergency-services/";
  const files=[["fire","fire_stations.csv"],["police","police_stations.csv"],["ems","ambulance_stations.csv"],["hospital","hospitals.csv"]];
  const loaded=await Promise.all(files.map(async([type,file])=>{const res=await fetch(base+file,{cache:"no-store"});if(!res.ok)throw new Error(file+" could not be loaded");return [type,parseCSV(await res.text())]}));
- for(const [type,rows] of loaded)FAC[type]=rows.map((r,i)=>{const lat=Number(r.latitude),lng=Number(r.longitude);return {id:type+"-"+(r.osm_id||i),type,lat,lng,name:r.name||r.operator||r.city||r.postcode||"",city:r.city||"",postcode:r.postcode||"",operator:r.operator||""}}).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lng));
+ for(const [type,rows] of loaded)FAC[type]=rows.map((r,i)=>{const lat=Number(r.latitude),lng=Number(r.longitude);return {id:type+"-"+(r.osm_id||i),type,lat,lng,name:r.name||r.operator||r.city||r.postcode||"",city:r.city||"",postcode:r.postcode||"",operator:r.operator||""}}).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lng)&&!/museum/i.test(x.name+" "+x.operator));
  FAC.recovery=[...FAC.police,...FAC.fire,...FAC.ems].map(x=>({...x,id:"recovery-"+x.id,type:"recovery"}));
  facilitiesLoaded=true;
 }
@@ -487,7 +487,7 @@ function siteOptions(type){
 function seedStartingStations(type){
  const candidates=FAC[type].map(site=>({...site,distance:kmBetween({lat:S.c[0],lng:S.c[1]},site)})).filter(x=>x.distance<=5).sort((a,b)=>a.distance-b.distance);
  const site=candidates[0];
- if(site)addS(type,site.lat,site.lng,2,site);else addS(type,S.c[0],S.c[1],2,null);
+ if(site)addS(type,site.lat,site.lng,2,site);else toast("No active mapped station found nearby. Please choose another starting location.");
  toast(T[type].n+" is your starting service. Build other services whenever you are ready.");
 }
 
@@ -744,6 +744,27 @@ $("#pz").onclick=()=>{S.pz=!S.pz;$("#pz").textContent=S.pz?"▶":"⏸"};
 $("#sp").onclick=()=>{S.sp=S.sp===1?2:S.sp===2?4:1;$("#sp").textContent=S.sp+"×"};
 $("#ph").onclick=()=>{const m=$("#dock").classList.toggle("min");$("#ph").setAttribute("aria-expanded",String(!m));$("#ph").setAttribute("aria-label",m?"Open panel":"Minimise panel");setTimeout(()=>map&&map.invalidateSize(),180)};
 const pre=$("#pre");
+async function prepareStartingStation(lat,lng,place){
+ const type=$("#startService").value||"police";
+ $("#stm").textContent="Finding active "+T[type].n.toLowerCase()+" stations near "+place+"...";
+ pre.replaceChildren();
+ try{await loadFacilityData()}catch(err){$("#stm").textContent="Could not load the station list. Please check your connection and try again.";return}
+ const origin={lat,lng};
+ const candidates=FAC[type].map(site=>({...site,distance:kmBetween(origin,site)})).filter(site=>site.distance<=15&&!/museum/i.test(site.name+" "+site.operator)).sort((a,b)=>a.distance-b.distance).slice(0,40);
+ if(!candidates.length){
+  $("#stm").textContent="No active mapped "+T[type].n.toLowerCase()+" stations were found within 15 km of "+place+". Search another nearby town or choose a different starting service.";return;
+ }
+ $("#stm").textContent="Choose the "+T[type].n.toLowerCase()+" station you want to start from near "+place+".";
+ candidates.forEach(site=>{
+  const button=document.createElement("button");button.type="button";button.className="location-result";
+  const label=site.name||T[type].n+" station";
+  const area=[site.city,site.postcode].filter(Boolean).join(" · ");
+  button.textContent=label+(area?" · "+area:"")+" · "+site.distance.toFixed(1)+" km";
+  button.addEventListener("click",()=>{if(begin.b)return;$("#stm").textContent="Starting at "+label+"...";pre.replaceChildren();begin(lat,lng,null,site)});
+  pre.appendChild(button);
+ });
+ const back=document.createElement("button");back.type="button";back.textContent="← Search another town or location";back.addEventListener("click",()=>{$("#stm").textContent="Choose your operating area.";pre.replaceChildren()});pre.appendChild(back);
+}
 function showLocationResults(items){
  pre.replaceChildren();
  if(!items.length){pre.textContent="No matching places found. Try adding the county or region.";return}
@@ -753,7 +774,7 @@ function showLocationResults(items){
   const a=item.address||{},place=a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb||item.namedetails?.name||item.name||item.display_name.split(",")[0];
   const region=[a.county,a.state,a.country].filter(Boolean).join(", ");
   b.textContent=region?place+" · "+region:item.display_name;
-  b.addEventListener("click",()=>{ $("#q").value=place;$("#stm").textContent="Loading "+place+"...";pre.replaceChildren();begin(Number(item.lat),Number(item.lon)) });
+  b.addEventListener("click",()=>{ $("#q").value=place;prepareStartingStation(Number(item.lat),Number(item.lon),place) });
   pre.appendChild(b);
  });
 }
@@ -776,7 +797,7 @@ $("#sf").onsubmit=async e=>{
 };
 let last, lastDraw=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){const created=spawn();S.spawn=created?Math.max(30,60-S.done)*({quiet:1.65,normal:1,busy:.7,verybusy:.48}[S.frequency]||1)*(.7+Math.random()*.6):10}}if(t-lastAutoSave>autoSaveSeconds*1000)saveGame(true);if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
-async function begin(lat,lng,saved=null){
+async function begin(lat,lng,saved=null,startingSite=null){
 if(map||begin.b)return;if(saved){restoreGame(saved);setTheme(saved.theme||"dark")}else{S.service=$("#startService").value||"police";S.frequency=$("#callFrequency").value||"normal";S.spawn=({quiet:50,normal:20,busy:12,verybusy:8}[S.frequency]||20)}begin.b=1;$("#stm").textContent="Loading real-world station locations...";try{await loadFacilityData()}catch(err){begin.b=0;$("#stm").textContent="Could not load the real-world station data. Please check your connection and try again.";return}$("#stm").textContent="Loading map...";const key="cb1_5tr9_1_b55c9b4778a6b99569c03ecd";OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);if(!saved)S.zones=[];S.areaOrigin=0;$("#st").hidden=true;
 map=L.map("map",{preferCanvas:true,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false}).setView(S.c,13);
 map.zoomControl.setPosition("bottomleft");
@@ -790,7 +811,7 @@ if(saved){
  for(const v of S.vh){v.mk=L.marker([v.lat,v.lng],{icon:icon(cadVehicle(v.kind),34,"vm"),interactive:false,zIndexOffset:500}).addTo(map);v.mk.getElement().style.display="none"}
  for(const m of S.ms){m.mk=L.marker([m.lat,m.lng],{interactive:true,keyboard:true,bubblingMouseEvents:false,icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",e=>{if(e&&e.originalEvent)e.originalEvent.stopPropagation();openD(m.id)});bindCallMarker(m);if(m.w)m.mk.getElement().classList.add("w")}
  drawCoverage();toast("Saved game loaded")
- }else{seedStartingStations(S.service);drawCoverage();spawn()}
+ }else{if(startingSite)addS(S.service,startingSite.lat,startingSite.lng,2,startingSite);else seedStartingStations(S.service);drawCoverage();spawn()}
  render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();lastAutoSave=performance.now();requestAnimationFrame(loop);setInterval(render,250);refreshResume()}
 // Location search remains available independently of map-tile connectivity.
 </script>
