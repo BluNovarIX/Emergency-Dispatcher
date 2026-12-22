@@ -255,7 +255,8 @@ const SC=[
 ];
 const COVERAGE=[{km:4,cost:0,name:"Local"},{km:8,cost:3500,name:"Town"},{km:15,cost:9000,name:"District"},{km:25,cost:18000,name:"Regional"},{km:40,cost:35000,name:"County"}];
 const S={cr:8000,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],coverage:0};
-const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];\nconst purchasedMissions=new Set();
+const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
+const purchasedMissions=new Set();
 let coverageRing=null;
 let map,OFF=0,DLA=.006,DLN=.009,baseLayer=null,themeMode="dark";
 const FAC={fire:[],police:[],ems:[],hospital:[]};
