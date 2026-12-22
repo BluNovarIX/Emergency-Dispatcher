@@ -32,11 +32,35 @@ def fetch():
                 last=e; print(f'Overpass attempt failed: {endpoint}: {e}',file=sys.stderr);time.sleep(3)
     raise RuntimeError(f'All Overpass endpoints failed: {last}')
 def classify(t):
+    """Keep only primary operational emergency services and explicitly NHS-operated hospitals."""
     a=t.get('amenity'); h=t.get('healthcare'); b=t.get('building'); e=t.get('emergency')
-    if a=='fire_station': return 'fire'
-    if a=='police': return 'police'
-    if a=='ambulance_station' or e=='ambulance_station': return 'ambulance'
-    if a=='hospital' or h=='hospital' or b=='hospital': return 'hospital'
+    # Ignore closed, disused, abandoned or proposed sites.
+    if any(k in t for k in ('disused:amenity','abandoned:amenity','proposed:amenity','construction:amenity')):
+        return None
+    if t.get('disused') == 'yes' or t.get('abandoned') == 'yes' or t.get('access') == 'private':
+        return None
+    if a=='fire_station':
+        return 'fire'
+    if a=='police':
+        # Exclude ancillary police facilities; retain ordinary police stations.
+        subtype=t.get('police','').lower()
+        if subtype in {'detention','custody','office','training','storage','range','checkpoint'}:
+            return None
+        if t.get('amenity') in {'prison','detention'} or t.get('building') in {'prison','detention'}:
+            return None
+        return 'police'
+    if a=='ambulance_station' or e=='ambulance_station':
+        return 'ambulance'
+    if a=='hospital' or h=='hospital' or b=='hospital':
+        operator=(t.get('operator','')+' '+t.get('operator:short','')).casefold()
+        ownership=t.get('ownership','').casefold()
+        operator_type=t.get('operator:type','').casefold()
+        # Be deliberately strict: an unlabelled or privately-operated hospital
+        # is not assumed to be NHS. HSE/Irish and independent hospitals are excluded.
+        if ownership=='private' or operator_type=='private':
+            return None
+        if any(term in operator for term in ('nhs','national health service','health and social care')):
+            return 'hospital'
     return None
 print('Downloading UK and Ireland emergency-services data from OpenStreetMap…')
 data=fetch(); features=[]; seen=set()
