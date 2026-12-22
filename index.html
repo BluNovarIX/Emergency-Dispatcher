@@ -323,6 +323,23 @@ body.bld #bn .build-pop{background:var(--panel);border:1px solid var(--line);box
 #dock #nb:not([hidden]){position:fixed;left:60px;right:10px;bottom:30px;margin:0;font-size:12px}
 </style>
  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+
+<style id="vehicle-marker-visibility-fix">
+/* Keep service identity visible on every unit; flash only while responding. */
+.leaflet-marker-icon.vm .cad-v.fire{--cad:#d92f24;--flash:#e32636;border:3px solid #d92f24!important;box-shadow:0 0 0 1px #fff,0 1px 4px rgba(0,0,0,.7)}
+.leaflet-marker-icon.vm .cad-v.police{--cad:#2465d8;--flash:#1769ff;border:3px solid #2465d8!important;box-shadow:0 0 0 1px #fff,0 1px 4px rgba(0,0,0,.7)}
+.leaflet-marker-icon.vm .cad-v.ems{--cad:#159b68;--flash:#16a765;border:3px solid #159b68!important;box-shadow:0 0 0 1px #fff,0 1px 4px rgba(0,0,0,.7)}
+.leaflet-marker-icon.vm .cad-v.recovery{--cad:#d18a16;--flash:#f28c18;border:3px solid #d18a16!important;box-shadow:0 0 0 1px #fff,0 1px 4px rgba(0,0,0,.7)}
+.leaflet-marker-icon.vm .cad-v.responding{animation:dispatchUnitFlash .65s steps(1,end) infinite!important}
+@keyframes dispatchUnitFlash{
+  0%,49%{background:var(--flash)!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--flash),0 0 12px 5px var(--flash)}
+  50%,100%{background:#fff!important;color:#17202e!important;box-shadow:0 0 0 2px var(--cad),0 0 0 5px #fff,0 0 10px 3px rgba(255,255,255,.9)}
+}
+@media(prefers-reduced-motion:reduce){
+ .leaflet-marker-icon.vm .cad-v.responding{animation:none!important;background:var(--flash)!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--flash)!important}
+}
+</style>
+
 </head>
 <body>
 <header>
