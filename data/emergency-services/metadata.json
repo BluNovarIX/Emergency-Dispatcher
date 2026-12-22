@@ -1,14 +1,14 @@
 {
   "dataset": "UK and Ireland emergency services",
-  "generated_at": "2026-12-22T20:47:19.932733+00:00",
+  "generated_at": "2026-12-22T20:49:24.132Z",
   "source": "OpenStreetMap contributors",
   "licence": "Open Database License (ODbL) 1.0",
   "counts": {
-    "fire": 2438,
-    "police": 2400,
+    "fire": 2434,
+    "police": 2394,
     "ambulance": 773,
-    "hospital": 544
+    "hospital": 542
   },
-  "total": 6155,
-  "coverage_note": "Community-mapped data; completeness and accuracy vary by area. Not for real emergency dispatch."
+  "total": 6143,
+  "coverage_note": "Community-mapped OpenStreetMap data. Known former, closed, disused, heritage and visitor-attraction sites are excluded; operational status cannot be independently guaranteed for every unmapped or incorrectly tagged location. Not for real emergency dispatch."
 }
