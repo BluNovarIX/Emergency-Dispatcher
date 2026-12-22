@@ -111,6 +111,9 @@
  .build-pop-row{gap:5px}
 }
 
+/* Reliable touch targets for call selection and dispatch on mobile browsers. */
+#dock #pn button[data-m],#md button[data-pick],#md button[data-auto],#md button[data-go],#md button[data-recall],#md button[data-x]{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;position:relative;z-index:1}
+#dock #pn button[data-m]{min-height:44px}
 </style>
 <style>
 :root{--bg:#e8ecf1;--panel:#f8f9fb;--ink:#17202e;--mute:#667388;--line:#d3d9e2;--fire:#d93a2b;--police:#2563d6;--ems:#12935f;--warn:#e9a117;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -566,7 +569,7 @@ function spawn(){
  const m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:sc[4],ttl:240,w:false,p:0,elapsed:0,escalated:false,patient:patient||null,prisoner:prisoner||null,hospitalId:hospital?.id||null,custodyId:custody?.id||null};
  if(prisoner)m.need.van=1;
  if(hospital)hospital.reserved=(hospital.reserved||0)+1;if(custody)custody.cellsReserved=(custody.cellsReserved||0)+1;
- m.mk=L.marker([m.lat,m.lng],{interactive:true,keyboard:true,bubblingMouseEvents:false,icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));const callEl=m.mk.getElement();if(callEl){callEl.style.pointerEvents="auto";callEl.style.cursor="pointer";callEl.setAttribute("role","button");callEl.setAttribute("tabindex","0");callEl.setAttribute("aria-label","Open call: "+m.title);callEl.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openD(m.id)}})}
+ m.mk=L.marker([m.lat,m.lng],{interactive:true,keyboard:true,bubblingMouseEvents:false,autoPanOnFocus:false,icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",e=>{if(e&&e.originalEvent)e.originalEvent.stopPropagation();openD(m.id)});bindCallMarker(m);
  S.ms.push(m);toast("🚨 New call: "+m.title);autoDispatchCall(m);return true
 }
 function autoDispatchCall(m){const centre=(S.dc||[]).find(dc=>dc.auto&&hav([dc.lat,dc.lng],[m.lat,m.lng])<=dc.radius*1000);if(!centre)return 0;let sent=0;const available=S.vh.filter(ok);for(const k of NK(m)){let needed=m.need[k]-asgN(m,k);const units=available.filter(v=>v.kind===k&&!v.mid).sort((a,b)=>hav([a.lat,a.lng],[m.lat,m.lng])-hav([b.lat,b.lng],[m.lat,m.lng]));for(const v of units){if(needed<=0)break;v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);needed--;sent++}}if(sent)toast("Dispatch centre assigned "+sent+" unit"+(sent===1?"":"s")+" automatically");return sent}
@@ -636,7 +639,7 @@ for(const m of S.ms)m.mk.getElement().querySelector(".ml").textContent=NK(m).map
 $("#bn").hidden=!S.build;document.body.classList.toggle("bld",!!S.build);
 if(S.build){const bt=S.build==="hospital"?"Hospital":(T[S.build]?.n||"Building")+" station";$("#bnt").textContent="Building placement";$("#buildTypeLabel").textContent=bt;$("#buildSiteLabel").textContent=placementSites.length?siteLabel(placementSites[placementIndex])+" · "+(placementIndex+1)+"/"+placementSites.length:"No active mapped sites";const cost=S.build==="hospital"?HOSPITAL_COST:COST;const confirm=$("#bn [data-site-confirm]");if(confirm){confirm.textContent="Build · "+fm(cost);confirm.disabled=!placementSites.length||S.cr<cost}const prev=$("#bn [data-site-prev='-1']"),next=$("#bn [data-site-prev='1']");if(prev)prev.disabled=placementSites.length<2;if(next)next.disabled=placementSites.length<2}
 let h;
-if(S.tab==="m")h=S.ms.length?`<p class="mute">Tap a call to dispatch units.</p>`+[...S.ms].sort((a,b)=>a.ttl-b.ttl).map(m=>`<button class="row" data-m="${m.id}"><b>${m.title}</b><span class="mute" data-cd="${m.id}"></span><span class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${asgN(m,k)}/${m.need[k]}</span>`).join("")}</span></button>`).join(""):`<p class="mute">No active calls. Stay ready.</p>`;
+if(S.tab==="m")h=S.ms.length?`<p class="mute">Tap a call to dispatch units.</p>`+[...S.ms].sort((a,b)=>a.ttl-b.ttl).map(m=>`<button type="button" class="row call-row" data-m="${m.id}" aria-label="Open call: ${m.title}"><b>${m.title}</b><span class="mute" data-cd="${m.id}"></span><span class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${asgN(m,k)}/${m.need[k]}</span>`).join("")}</span></button>`).join(""):`<p class="mute">No active calls. Stay ready.</p>`;
 else if(S.tab==="v"){
  const kinds=UK.filter(k=>S.st.some(st=>st.type===U[k].s&&U[k].l<=st.lv&&(k!=="van"||(st.facilities||[]).includes("Custody suite"))));
  const current=S.unitFilter==="all"?null:S.unitFilter;
@@ -658,7 +661,8 @@ else h=`<p class="mute">Select a section above.</p>`;
 if(h!==render.h){$("#pn").innerHTML=h;render.h=h}
 $("#pn").querySelectorAll("button[data-m]").forEach(b=>{b.onclick=e=>{e.preventDefault();e.stopPropagation();openD(Number(b.dataset.m))}});
 document.querySelectorAll("[data-cd]").forEach(e=>{const m=S.ms.find(x=>x.id==e.dataset.cd);if(m)e.textContent=stat(m)})}
-function openD(id){S.om=id;S.sel=new Set();drawD()}
+function bindCallMarker(m){const el=m.mk&&m.mk.getElement();if(!el||el.dataset.callBound==="1")return;el.dataset.callBound="1";el.style.pointerEvents="auto";el.style.touchAction="manipulation";el.style.cursor="pointer";el.setAttribute("role","button");el.setAttribute("tabindex","0");el.setAttribute("aria-label","Open call: "+m.title);el.addEventListener("pointerup",e=>{e.preventDefault();e.stopPropagation();openD(m.id)},{passive:false});el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();openD(m.id)}})}
+function openD(id){const call=S.ms.find(x=>x.id===Number(id));if(!call){toast("That call is no longer active. The call list has been refreshed.");render();return}S.om=call.id;S.sel=new Set();drawD();}
 function closeD(){S.om=null;$("#md").hidden=true}
 function drawD(){
 const m=S.ms.find(x=>x.id===S.om);if(!m)return closeD();
@@ -758,7 +762,7 @@ if(saved){
  for(const dc of (S.dc||[]))dispatchCentreMarker(dc);
  for(const h of S.hosp){h.mk=L.marker([h.lat,h.lng],{icon:icon('<div class="sk ems">H</div><div class="ml">A&E</div>',30,"mk")}).addTo(map).on("click",()=>openHospitalMenu(h.id))}
  for(const v of S.vh){v.mk=L.marker([v.lat,v.lng],{icon:icon(cadVehicle(v.kind),34,"vm"),interactive:false,zIndexOffset:500}).addTo(map);v.mk.getElement().style.display="none"}
- for(const m of S.ms){m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));if(m.w)m.mk.getElement().classList.add("w")}
+ for(const m of S.ms){m.mk=L.marker([m.lat,m.lng],{interactive:true,keyboard:true,bubblingMouseEvents:false,icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",e=>{if(e&&e.originalEvent)e.originalEvent.stopPropagation();openD(m.id)});bindCallMarker(m);if(m.w)m.mk.getElement().classList.add("w")}
  drawCoverage();toast("Saved game loaded")
  }else{seedStartingStations(S.service);drawCoverage();spawn()}
  render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();lastAutoSave=performance.now();requestAnimationFrame(loop);setInterval(render,250);refreshResume()}
