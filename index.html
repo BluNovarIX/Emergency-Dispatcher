@@ -362,6 +362,18 @@ body.bld #bn .build-pop{background:var(--panel);border:1px solid var(--line);box
 #md .rename-unit{gap:5px;padding:5px;flex-wrap:wrap}
 #md .rename-unit input{width:32%;min-width:65px}
 @media(max-width:600px){#md{top:44px;left:7px;width:min(260px,calc(100vw - 14px));max-height:calc(100dvh - 52px)}#md .card{max-height:calc(100dvh - 52px);padding:7px;gap:5px}}
+
+/* Cross-browser viewport and tablet touch refinements. Keep existing menu geometry intact. */
+html,body{height:var(--app-height,100%);min-height:0}
+@media(min-width:701px) and (max-width:1100px){
+ #tabs button{min-height:44px;min-width:44px}
+ #pn button,.build-pop button,#md .card button{touch-action:manipulation}
+ .leaflet-control-zoom a{width:40px;height:40px;line-height:40px}
+}
+@media(max-width:700px){
+ #pn,#md .card,#settingsMenu,.build-pop{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+}
 </style>
 </head>
 <body>
@@ -505,6 +517,38 @@ function refreshResume(){const data=readSave(),box=$("#resumeBox");if(!box)retur
 function restoreGame(data){Object.assign(S,data.state);S.sel=new Set(data.state.sel||[]);S.st=data.state.st||[];S.vh=data.state.vh||[];S.hosp=data.state.hosp||[];S.ms=data.state.ms||[];S.dc=data.state.dc||[];delete S.zones;delete S.coverage;delete S.areaOrigin;S.pz=false;S.build=null;S.om=null;S.tab="m";purchasedMissions.clear();for(const id of data.state.purchased||[]){const p=MISSION_PACKS.find(x=>x.id===id);if(p){purchasedMissions.add(id);for(const call of p.calls)if(!SC.some(x=>x[0]===call[0]))SC.push(call)}}}
 let coverageRings=[],placementSites=[],placementIndex=0,placementMarker=null;
 let map,OFF=0,DLA=.006,DLN=.009,baseLayer=null,themeMode="dark";
+
+/* Keep the game fitted to the actually visible viewport on iOS Safari and mobile Chrome. */
+let viewportSyncFrame=0;
+function syncVisibleViewport(){
+ const vv=window.visualViewport;
+ const visibleHeight=vv&&Math.abs(vv.scale-1)<.01?vv.height:window.innerHeight;
+ if(Number.isFinite(visibleHeight)&&visibleHeight>0)
+  document.documentElement.style.setProperty("--app-height",Math.round(visibleHeight)+"px");
+ if(map){
+  map.invalidateSize({pan:false,debounceMoveend:true});
+  const gl=baseLayer&&baseLayer.getMaplibreMap&&baseLayer.getMaplibreMap();
+  if(gl&&typeof gl.resize==="function")gl.resize();
+ }
+}
+function queueViewportSync(){
+ if(viewportSyncFrame)return;
+ viewportSyncFrame=requestAnimationFrame(()=>{viewportSyncFrame=0;syncVisibleViewport()});
+}
+window.addEventListener("resize",queueViewportSync,{passive:true});
+window.addEventListener("orientationchange",()=>setTimeout(queueViewportSync,120),{passive:true});
+if(window.visualViewport){
+ window.visualViewport.addEventListener("resize",queueViewportSync,{passive:true});
+ window.visualViewport.addEventListener("scroll",queueViewportSync,{passive:true});
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(queueViewportSync,80)});
+if("ResizeObserver" in window){
+ const mapSizeObserver=new ResizeObserver(queueViewportSync);
+ const mapHost=document.getElementById("mw");
+ if(mapHost)mapSizeObserver.observe(mapHost);
+}
+syncVisibleViewport();
+
 const FAC={fire:[],police:[],ems:[],hospital:[],recovery:[]};
 let facilitiesLoaded=false;
 function parseCSV(text){
