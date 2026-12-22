@@ -459,7 +459,7 @@ const SC=[
 ["Multi-agency building evacuation","A reported structural fault has triggered an evacuation of a public building.",{eng:1,pat:2,amb:1},13,1700,5],
 ];
 
-const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],dc:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],service:"police",frequency:"normal",recentCalls:[]};
+const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],dc:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],service:"police",frequency:"normal"};
 const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
 const purchasedMissions=new Set();
 const DISPATCH_BUILDING_LIMIT=5,DISPATCH_CENTRE_COST=12000,DISPATCH_CENTRE_RADIUS=20;
@@ -467,7 +467,7 @@ const SAVE_KEY="emergency-dispatch-save-v1",AUTO_SAVE_KEY="ed-autosave-interval"
 function saveGame(silent=false){if(suppressSaveOnExit||!map)return false;try{const clean=a=>a.map(({mk,...x})=>x);const payload={version:1,savedAt:Date.now(),state:{...S,dc:clean(S.dc||[]),sel:[...S.sel],st:clean(S.st),vh:clean(S.vh),hosp:clean(S.hosp),ms:clean(S.ms),purchased:[...purchasedMissions]},view:{center:map.getCenter(),zoom:map.getZoom()},theme:themeMode};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));lastAutoSave=performance.now();const label="Saved "+new Date(payload.savedAt).toLocaleString();if($("#saveStatus"))$("#saveStatus").textContent=label;if(!silent)toast("Game saved on this device");return true}catch(e){if(!silent)toast("Could not save. Device storage may be full or unavailable.");return false}}
 function readSave(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;const data=JSON.parse(raw);return data&&data.version===1&&data.state&&data.view?data:null}catch(e){return null}}
 function refreshResume(){const data=readSave(),box=$("#resumeBox");if(!box)return;box.hidden=!data;if(data){$("#resumeInfo").textContent="Saved game found · "+new Date(data.savedAt).toLocaleString()+" · "+data.state.done+" completed calls";}}
-function restoreGame(data){Object.assign(S,data.state);S.sel=new Set(data.state.sel||[]);S.st=data.state.st||[];S.vh=data.state.vh||[];S.hosp=data.state.hosp||[];S.ms=data.state.ms||[];S.dc=data.state.dc||[];S.recentCalls=data.state.recentCalls||[];delete S.zones;delete S.coverage;delete S.areaOrigin;S.pz=false;S.build=null;S.om=null;S.tab="m";purchasedMissions.clear();for(const id of data.state.purchased||[]){const p=MISSION_PACKS.find(x=>x.id===id);if(p){purchasedMissions.add(id);for(const call of p.calls)if(!SC.some(x=>x[0]===call[0]))SC.push(call)}}}
+function restoreGame(data){Object.assign(S,data.state);S.sel=new Set(data.state.sel||[]);S.st=data.state.st||[];S.vh=data.state.vh||[];S.hosp=data.state.hosp||[];S.ms=data.state.ms||[];S.dc=data.state.dc||[];delete S.zones;delete S.coverage;delete S.areaOrigin;S.pz=false;S.build=null;S.om=null;S.tab="m";purchasedMissions.clear();for(const id of data.state.purchased||[]){const p=MISSION_PACKS.find(x=>x.id===id);if(p){purchasedMissions.add(id);for(const call of p.calls)if(!SC.some(x=>x[0]===call[0]))SC.push(call)}}}
 let coverageRings=[],placementSites=[],placementIndex=0,placementMarker=null;
 let map,OFF=0,DLA=.006,DLN=.009,baseLayer=null,themeMode="dark";
 const FAC={fire:[],police:[],ems:[],hospital:[],recovery:[]};
@@ -581,24 +581,21 @@ function spawn(){
   recovery:["Vehicle breakdown","A vehicle has broken down and needs roadside recovery.",{tow:1},8,300,0]
  };
  const available=S.st.filter(st=>S.vh.some(v=>v.sid===st.id&&v.kind===BASE[st.type]));
- if(!available.length)return false;
- const eligible=SC.filter(sc=>{
-  if(!missionEligible(sc))return false;
-  const primary=Object.keys(sc[2])[0],service=U[primary]?.s;
-  return !!service&&available.some(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
- });
- const recent=S.recentCalls||[];
- const fresh=eligible.filter(sc=>!recent.includes(sc[0]));
- const pool=fresh.length?fresh:eligible;
- let chosen=null;
- if(pool.length){
-  const sc=pool[Math.random()*pool.length|0],primary=Object.keys(sc[2])[0],service=U[primary].s;
-  const origins=available.filter(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
-  chosen={sc,st:origins.sort((a,b)=>kmBetween(a,{lat:S.c[0],lng:S.c[1]})-kmBetween(b,{lat:S.c[0],lng:S.c[1]}))[0]};
- }else{
-  const fallbackOptions=available.map(st=>({sc:fallbacks[st.type],st})).filter(x=>x.sc);
-  if(!fallbackOptions.length)return false;
-  chosen=fallbackOptions[Math.random()*fallbackOptions.length|0];
+ const fallbackOptions=available.map(st=>({sc:fallbacks[st.type],st})).filter(x=>x.sc);
+ if(!fallbackOptions.length)return false;
+ // Keep a reliable basic-call fallback while allowing the wider mission list to be sampled.
+ let chosen=fallbackOptions[Math.random()*fallbackOptions.length|0];
+ if(S.done>0&&Math.random()<.65){
+  const advanced=SC.filter(sc=>{
+   if(!missionEligible(sc))return false;
+   const primary=Object.keys(sc[2])[0],service=U[primary]?.s;
+   return !!service&&available.some(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
+  });
+  if(advanced.length){
+   const sc=advanced[Math.random()*advanced.length|0],primary=Object.keys(sc[2])[0],service=U[primary].s;
+   const origins=available.filter(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
+   if(origins.length)chosen={sc,st:origins.sort((a,b)=>kmBetween(a,{lat:S.c[0],lng:S.c[1]})-kmBetween(b,{lat:S.c[0],lng:S.c[1]}))[0]};
+  }
  }
  const {sc,st:origin}=chosen;
  const patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
@@ -610,7 +607,7 @@ function spawn(){
  if(prisoner)m.need.van=1;
  if(hospital)hospital.reserved=(hospital.reserved||0)+1;if(custody)custody.cellsReserved=(custody.cellsReserved||0)+1;
  m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));
- S.ms.push(m);S.recentCalls=[...(S.recentCalls||[]),sc[0]].slice(-8);toast("🚨 New call: "+m.title);autoDispatchCall(m);return true
+ S.ms.push(m);toast("🚨 New call: "+m.title);autoDispatchCall(m);return true
 }
 function autoDispatchCall(m){const centre=(S.dc||[]).find(dc=>dc.auto&&hav([dc.lat,dc.lng],[m.lat,m.lng])<=dc.radius*1000);if(!centre)return 0;let sent=0;const available=S.vh.filter(ok);for(const k of NK(m)){let needed=m.need[k]-asgN(m,k);const units=available.filter(v=>v.kind===k&&!v.mid).sort((a,b)=>hav([a.lat,a.lng],[m.lat,m.lng])-hav([b.lat,b.lng],[m.lat,m.lng]));for(const v of units){if(needed<=0)break;v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);needed--;sent++}}if(sent)toast("Dispatch centre assigned "+sent+" unit"+(sent===1?"":"s")+" automatically");return sent}
 function release(m){for(const v of S.vh)if(v.mid===m.id){const s=S.st.find(s=>s.id===v.sid);v.mid=null;v.status="back";go(v,[s.lat,s.lng])}}
