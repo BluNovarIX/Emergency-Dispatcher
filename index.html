@@ -277,7 +277,8 @@ async function loadFacilityData(){
  facilitiesLoaded=true;
 }
 function kmBetween(a,b){return hav([a.lat,a.lng],[b.lat,b.lng])/1000}
-function insideCoverage(lat,lng){return S.zones.some(z=>{const dy=Math.abs(lat-z.lat)*111.32,dx=Math.abs(lng-z.lng)*111.32*Math.max(.2,Math.cos(z.lat*Math.PI/180));return dy<=z.km&&dx<=z.km})}\nfunction zoneBounds(z){const dy=z.km/111.32,dx=z.km/(111.32*Math.max(.2,Math.cos(z.lat*Math.PI/180)));return [[z.lat-dy,z.lng-dx],[z.lat+dy,z.lng+dx]]}\nfunction addZone(lat,lng,km,name){const z={lat,lng,km,name};S.zones.push(z);if(map)L.rectangle(zoneBounds(z),{color:"#2563d6",weight:2,fillColor:"#2563d6",fillOpacity:.045,interactive:false,dashArray:"5 5"}).addTo(map);return z}
+function insideCoverage(lat,lng){return S.zones.some(z=>{const dy=Math.abs(lat-z.lat)*111.32,dx=Math.abs(lng-z.lng)*111.32*Math.max(.2,Math.cos(z.lat*Math.PI/180));return dy<=z.km&&dx<=z.km})}
+function zoneBounds(z){const dy=z.km/111.32,dx=z.km/(111.32*Math.max(.2,Math.cos(z.lat*Math.PI/180)));return [[z.lat-dy,z.lng-dx],[z.lat+dy,z.lng+dx]]}\nfunction addZone(lat,lng,km,name){const z={lat,lng,km,name};S.zones.push(z);if(map)L.rectangle(zoneBounds(z),{color:"#2563d6",weight:2,fillColor:"#2563d6",fillOpacity:.045,interactive:false,dashArray:"5 5"}).addTo(map);return z}
 function siteLabel(site){return site.name||site.city||site.postcode||("Mapped site · "+site.lat.toFixed(4)+", "+site.lng.toFixed(4))}
 function siteOptions(type){
  const min=type==="hospital"?1.2:2.2;
