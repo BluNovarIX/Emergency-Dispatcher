@@ -103,6 +103,20 @@ main{position:relative;display:block}#mw{height:100%;width:100%}
 #md{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:2000}
 .card{background:var(--panel);width:100%;max-width:540px;max-height:90%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
 @media(min-width:820px){#md{align-items:center}.card{border-radius:16px}}
+@media(max-width:600px){
+ #md{padding:8px;align-items:flex-end}
+ .card{width:100%;max-width:100%;max-height:min(76dvh,620px);padding:10px 11px calc(10px + env(safe-area-inset-bottom,0px));gap:7px;border-radius:13px;overscroll-behavior:contain}
+ .card .mh{font-size:14px;min-height:28px}
+ .card p{font-size:12px;line-height:1.35}
+ .card h3{font-size:13px}
+ .card .row{padding:7px 8px;gap:4px 7px}
+ .card button{font-size:12px;padding:6px 8px}
+ .card input,.card select,.card textarea{font-size:16px;min-height:36px;padding:7px 8px}
+ .card .unit-tabs{gap:4px;padding-bottom:5px}
+ .card .unit-tabs button{min-height:36px;padding:4px;font-size:10px}
+ .card .ul{max-height:26vh}
+}
+
 .card p{margin:0}.mh{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .ul{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
 .unit-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:2px 0 8px}
