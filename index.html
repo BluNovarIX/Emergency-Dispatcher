@@ -141,6 +141,18 @@
 .menu-service-icon{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:32px;height:22px;border:2px solid var(--cad);border-radius:4px;background:#fff;color:#17202e;font:800 9px/1 system-ui,sans-serif;letter-spacing:-.3px}
 #tabs button{padding:0}
 #tabs button .menu-service-icon{pointer-events:none}
+
+/* Keep upgrade cards inside narrow phone viewports and wrap all option text. */
+#md .upgrade-card{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+#md .upgrade-card .mh,#md .upgrade-card p,#md .upgrade-card .row,#md .upgrade-detail{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#md .upgrade-choice{align-items:flex-start;text-align:left}
+#md .upgrade-choice b{display:block;width:100%}
+#md .upgrade-choice .mute{display:block;width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+#md .upgrade-intro{margin:0}
+#md .upgrade-detail{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+#md .upgrade-detail p{margin:0}
+#md .upgrade-detail button{width:100%;min-height:42px}
+@media(max-width:700px){#md{width:min(250px,calc(100vw - 14px))!important}#md .upgrade-card{padding:8px;gap:7px}#md .upgrade-choice{padding:8px;min-height:0}}
 </style>
 <style>
 :root{--bg:#e8ecf1;--panel:#f8f9fb;--ink:#17202e;--mute:#667388;--line:#d3d9e2;--fire:#d93a2b;--police:#2563d6;--ems:#12935f;--warn:#e9a117;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -759,15 +771,15 @@ function openHospitalMenu(id){
  $("#md").hidden=false;
  $("#md").innerHTML='<div class="card"><div class="mh"><b>Hospital management</b><button data-x aria-label="Close">✕</button></div><label>Hospital name</label><div class="rename-row"><input id="hospital-name" value="'+String(h.name).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'"><button data-save-hospital="'+h.id+'">Save</button></div><p>Level '+h.lv+' · '+HOSPITAL_CAP[h.lv]+' patient capacity · '+(h.patients||[]).length+' patients receiving care · '+(h.reserved||0)+' reserved arrivals</p><p class="mute">Existing facilities: '+owned.join(", ")+'</p><h3>Medical departments</h3><p class="mute">Choose the treatment services this hospital will provide. Each department is a separate purchase.</p>'+departments+(h.lv<3?'<button class="pri" data-hu="'+h.id+'" '+(S.cr<HOSPITAL_UP[h.lv+1]?'disabled':'')+'>Expand hospital building · '+fm(HOSPITAL_UP[h.lv+1])+'</button>':'<p>Maximum building level reached.</p>')+'</div>';
 }
-function openStationUpgrade(s){
- const next=s.lv+1,choices=UPGRADE_CHOICES[s.type]?.[next]||[];
+function openStationUpgrade(s,selected=-1){
+ const next=s.lv+1,choices=UPGRADE_CHOICES[s.type]?.[next]||[],choice=choices[selected];
  $("#md").hidden=false;
- $("#md").innerHTML=`<div class="card"><div class="mh"><b>Upgrade ${s.name} · Level ${next}</b><button data-x aria-label="Close">✕</button></div><p>Choose what this station will gain. Cost: <b>${fm(UP[next])}</b>.</p>${choices.map((c,i)=>`<button class="row col" data-uc="${s.id}:${i}"><b>${c.name}</b><span class="mute">${c.desc}</span></button>`).join("")}</div>`;
+ $("#md").innerHTML=`<div class="card upgrade-card"><div class="mh"><b>Upgrade · ${s.name}</b><button data-x aria-label="Close">✕</button></div><p class="upgrade-intro">Choose an equipment or facility upgrade.</p>${choices.map((c,i)=>`<button class="row col upgrade-choice ${i===selected?"on":""}" data-uc="${s.id}:${i}"><b>${c.name}</b><span class="mute">${c.desc}</span></button>`).join("")}${choice?`<div class="upgrade-detail"><b>${choice.name}</b><p>${choice.desc}</p><p>Upgrade cost: <b>${fm(UP[next])}</b></p><button class="pri" data-uc-buy="${s.id}:${selected}" ${S.cr<UP[next]?"disabled":""}>Purchase upgrade</button></div>`:"<p class=\"mute\">Select an option to view its cost and purchase it.</p>"}</div>`;
 }
-function openHospitalUpgrade(h){
- const next=h.lv+1,choices=HOSPITAL_CHOICES[next]||[];
+function openHospitalUpgrade(h,selected=-1){
+ const next=h.lv+1,choices=HOSPITAL_CHOICES[next]||[],choice=choices[selected];
  $("#md").hidden=false;
- $("#md").innerHTML=`<div class="card"><div class="mh"><b>Expand ${h.name} · Level ${next}</b><button data-x aria-label="Close">✕</button></div><p>Choose the new hospital facility. Cost: <b>${fm(HOSPITAL_UP[next])}</b>.</p>${choices.map((c,i)=>`<button class="row col" data-huc="${h.id}:${i}"><b>${c.name}</b><span class="mute">${c.desc}</span></button>`).join("")}</div>`;
+ $("#md").innerHTML=`<div class="card upgrade-card"><div class="mh"><b>Hospital expansion</b><button data-x aria-label="Close">✕</button></div><p class="upgrade-intro">Choose a facility to add to ${h.name}.</p>${choices.map((c,i)=>`<button class="row col upgrade-choice ${i===selected?"on":""}" data-huc="${h.id}:${i}"><b>${c.name}</b><span class="mute">${c.desc}</span></button>`).join("")}${choice?`<div class="upgrade-detail"><b>${choice.name}</b><p>${choice.desc}</p><p>Expansion cost: <b>${fm(HOSPITAL_UP[next])}</b></p><button class="pri" data-huc-buy="${h.id}:${selected}" ${S.cr<HOSPITAL_UP[next]?"disabled":""}>Purchase expansion</button></div>`:"<p class=\"mute\">Select an option to view its cost and purchase it.</p>"}</div>`;
 }
 function render(){
 $("#cr").textContent=fm(S.cr);$("#score").textContent="REP "+S.score;$("#cc").textContent=S.ms.length+(S.ms.length===1?" call":" calls");$("#dn").textContent="✔ "+S.done+(S.fail?"  ✖ "+S.fail:"");
@@ -835,11 +847,13 @@ else if(d.missionPack){const pack=MISSION_PACKS.find(x=>x.id===d.missionPack);if
 else if(d.t){const nextTab=S.tab===d.t?null:d.t;clearPlacement();S.tab=nextTab;S.unitFilter="all";document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b&&!!nextTab));$("#dock").classList.toggle("panel-closed",!nextTab);render()}
 else if(d.b!==undefined){if(d.b)startPlacement(d.b);else{clearPlacement();render()}}
 else if(d.hu){const h=S.hosp.find(x=>x.id==d.hu);if(h&&h.lv<3&&S.cr>=HOSPITAL_UP[h.lv+1])openHospitalUpgrade(h)}
-else if(d.huc){const [id,index]=d.huc.split(":");const h=S.hosp.find(x=>x.id==id),next=h&&h.lv+1,choice=HOSPITAL_CHOICES[next]?.[+index];if(h&&choice&&next<=3&&S.cr>=HOSPITAL_UP[next]){S.cr-=HOSPITAL_UP[next];h.lv=next;h.facilities.push(choice.name);h.mk.setIcon(icon(`<div class="sk ems">H</div><div class="ml">L${h.lv}</div>`,30,"mk"));toast(h.name+" upgraded: "+choice.name);closeD();render()}}
+else if(d.huc){const [id,index]=d.huc.split(":");const h=S.hosp.find(x=>x.id==id);if(h)openHospitalUpgrade(h,+index)}
+else if(d.hucBuy){const [id,index]=d.hucBuy.split(":");const h=S.hosp.find(x=>x.id==id),next=h&&h.lv+1,choice=HOSPITAL_CHOICES[next]?.[+index];if(h&&choice&&next<=3&&S.cr>=HOSPITAL_UP[next]){S.cr-=HOSPITAL_UP[next];h.lv=next;h.facilities.push(choice.name);h.mk.setIcon(icon(`<div class="sk ems">H</div><div class="ml">L${h.lv}</div>`,30,"mk"));toast(h.name+" expanded: "+choice.name);closeD();render()}}
 else if(d.v){const[i,k]=d.v.split(":"),s=S.st.find(s=>s.id==i);if(s&&k==="van"&&!(s.facilities||[]).includes("Custody suite"))return toast("Build a custody suite before buying a prisoner transport van");if(s&&S.score<(U[k].rep||0))return toast("This specialist unit unlocks at "+U[k].rep+" REP");if(s&&S.cr>=U[k].c&&S.vh.filter(v=>v.sid===s.id).length<CAP[s.lv]&&U[k].l<=s.lv){S.cr-=U[k].c;addV(s,k);render();if(!$("#md").hidden)openStationMenu(s.id)}}
 
 else if(d.u){const s=S.st.find(s=>s.id==d.u);if(s&&s.lv<3&&S.cr>=UP[s.lv+1])openStationUpgrade(s)}
-else if(d.uc){const [id,index]=d.uc.split(":");const s=S.st.find(x=>x.id==id),next=s&&s.lv+1,choice=UPGRADE_CHOICES[s?.type]?.[next]?.[+index];if(s&&choice&&next<=3&&S.cr>=UP[next]){S.cr-=UP[next];s.lv=next;s.facilities.push(choice.name);drawCoverage();toast(s.name+" upgraded: "+choice.name);closeD();render()}}
+else if(d.uc){const [id,index]=d.uc.split(":");const s=S.st.find(x=>x.id==id);if(s)openStationUpgrade(s,+index)}
+else if(d.ucBuy){const [id,index]=d.ucBuy.split(":");const s=S.st.find(x=>x.id==id),next=s&&s.lv+1,choice=UPGRADE_CHOICES[s?.type]?.[next]?.[+index];if(s&&choice&&next<=3&&S.cr>=UP[next]){S.cr-=UP[next];s.lv=next;s.facilities.push(choice.name);drawCoverage();toast(s.name+" upgraded: "+choice.name);closeD();render()}}
 else if(d.x!==undefined)closeD();
 else if(d.pick!==undefined){const i=Number(d.pick);if(Number.isFinite(i)){S.sel.has(i)?S.sel.delete(i):S.sel.add(i);drawD()}}
 else if(d.auto!==undefined&&m){S.sel=new Set();const A=S.vh.filter(ok).sort((a,b)=>eta(a,m)-eta(b,m));for(const k of NK(m)){let n=m.need[k]-asgN(m,k);for(const v of A)if(n>0&&v.kind===k){S.sel.add(v.id);n--}}drawD()}
