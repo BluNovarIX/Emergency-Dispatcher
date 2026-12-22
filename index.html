@@ -133,7 +133,7 @@ main{position:relative;display:block}#mw{height:100%;width:100%}
 #st h1{margin:0;font-size:25px}#st p{margin:0}
 #sf{display:flex;gap:8px}
 #ck{flex:none;width:100%}
-input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);background:var(--panel)}
+input,select{font:inherit;color:inherit;border-radius:8px}input,select{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);background:var(--panel)}#st label{font-size:12px;font-weight:700;margin-bottom:-8px}#st select{width:100%;padding:10px;background:var(--panel)}
 .pre{display:flex;flex-wrap:wrap;gap:8px}
 .mk,.vm{background:none;border:0}
 .mc{width:28px;height:28px;border-radius:50%;background:var(--warn);color:#1b1b1b;font:800 17px/28px sans-serif;text-align:center;animation:pl 1.5s infinite}
@@ -179,7 +179,9 @@ body.bld .leaflet-container{cursor:crosshair}
 <div id="md" hidden></div>
 <div id="st"><div>
 <h1>🚨 Emergency Dispatch</h1>
-<p>Choose the city your dispatch centre covers. Real maps and roads load from the internet.</p>
+<p>Choose your operating area and the first emergency service you want to run. You can build other services as your organisation grows.</p>
+<label for="startService">Starting service</label><select id="startService"><option value="police">Police service</option><option value="fire">Fire and rescue service</option><option value="ems">Ambulance service</option></select>
+<label for="callFrequency">Call frequency</label><select id="callFrequency"><option value="quiet">Quiet</option><option value="normal" selected>Normal</option><option value="busy">Busy</option><option value="verybusy">Very busy</option></select>
 <form id="sf"><input id="q" placeholder="Search a city or address" aria-label="Search a city or address"><button class="pri">Start here</button></form>
 <div class="pre" id="pre"></div>
 <p class="warn" id="stm"></p>
@@ -194,7 +196,7 @@ body.bld .leaflet-container{cursor:crosshair}
 <script>
 const $=s=>document.querySelector(s);
 const T={fire:{n:"Fire",k:"F"},police:{n:"Police",k:"P"},ems:{n:"Ambulance",k:"+"}};
-const U={eng:{s:"fire",n:"Fire engine",i:"🚒",code:"PUMP",c:2000,l:1},lad:{s:"fire",n:"Ladder platform",i:"🪜",code:"ALP",c:5000,l:2},wat:{s:"fire",n:"Water tanker",i:"🚛",code:"WT",c:4200,l:2},res:{s:"fire",n:"Heavy rescue unit",i:"🛠️",code:"HRU",c:5500,l:3},cmd:{s:"fire",n:"Fire command unit",i:"🚐",code:"CSU",c:6000,l:3},
+const U={van:{s:"police",n:"Prisoner transport van",i:"🚐",code:"PPT",c:4200,l:2},eng:{s:"fire",n:"Fire engine",i:"🚒",code:"PUMP",c:2000,l:1},lad:{s:"fire",n:"Ladder platform",i:"🪜",code:"ALP",c:5000,l:2},wat:{s:"fire",n:"Water tanker",i:"🚛",code:"WT",c:4200,l:2},res:{s:"fire",n:"Heavy rescue unit",i:"🛠️",code:"HRU",c:5500,l:3},cmd:{s:"fire",n:"Fire command unit",i:"🚐",code:"CSU",c:6000,l:3},
 pat:{s:"police",n:"Police patrol car",i:"🚓",code:"IRV",c:2000,l:1},mot:{s:"police",n:"Traffic motorcycle",i:"🏍️",code:"TM",c:3000,l:2},k9:{s:"police",n:"Police dog unit",i:"🐕",code:"DSU",c:3800,l:2},swat:{s:"police",n:"Armed response van",i:"🛡️",code:"ARV",c:7000,l:3},
 amb:{s:"ems",n:"Ambulance",i:"🚑",code:"DCA",c:2000,l:1},par:{s:"ems",n:"Rapid response car",i:"🩺",code:"RRV",c:3500,l:2},ccu:{s:"ems",n:"Critical care ambulance",i:"🚑",code:"CCU",c:5200,l:3},hel:{s:"ems",n:"Air ambulance",i:"🚁",code:"HEMS",c:8000,l:3}};
 function menuIcon(k){const service=U[k].s;const art=service==="police"?'<path d="M16 2 27 6v8c0 7-5 12-11 16C10 26 5 21 5 14V6z" fill="#174b83" stroke="#fff" stroke-width="1.5"/><path d="M8 9h16v3H8zm0 6h16v3H8z" fill="#f4f6f8"/><path d="M8 9h4v3H8zm8 6h4v3h-4z" fill="#e5c94b"/>' : service==="fire"?'<path d="M16 2c1 6-4 7-2 12 1-2 3-3 4-6 6 6 8 11 5 17-3 6-15 6-18-1-2-5 1-10 6-14 0 5 2 6 3 7 2-5 0-9 2-15z" fill="#d83a32" stroke="#fff" stroke-width="1.4"/>' : '<path d="M16 2 19 9 26 5 23 13 31 16 23 19 27 27 19 23 16 31 13 23 5 27 9 19 1 16 9 13 5 5 13 9z" fill="#198754" stroke="#fff" stroke-width="1.2"/><circle cx="16" cy="16" r="4" fill="#fff"/>';return '<span class="uk-menu-icon '+service+'" aria-hidden="true"><svg viewBox="0 0 32 32">'+art+'</svg></span>'}
@@ -271,7 +273,7 @@ const SC=[
 ["Large outdoor search","A vulnerable adult is missing in open countryside.",{pat:1,k9:1,hel:1},16,2500,8],
 ];
 const COVERAGE=[{km:4,cost:0,score:0,name:"Local"},{km:8,cost:3500,score:300,name:"Town"},{km:15,cost:9000,score:900,name:"District"},{km:25,cost:18000,score:1800,name:"Regional"},{km:40,cost:35000,score:3000,name:"County"}];
-const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],coverage:0,zones:[],areaOrigin:0};
+const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],coverage:0,zones:[],areaOrigin:0,service:"police",frequency:"normal"};
 const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
 const purchasedMissions=new Set();
 let coverageRings=[];
@@ -304,14 +306,11 @@ function siteOptions(type){
  .filter(site=>insideCoverage(site.lat,site.lng)&&![...S.st.map(x=>({lat:x.lat,lng:x.lng,type:x.type})),...S.hosp.map(x=>({lat:x.lat,lng:x.lng,type:"hospital"}))].some(x=>(type==="hospital"?x.type==="hospital":x.type!=="hospital")&&kmBetween(site,x)<min))
  .sort((a,b)=>a.distance-b.distance).slice(0,18);
 }
-function seedStartingStations(){
- const chosen=[];
- for(const type of ["fire","police","ems"]){
-  const candidates=FAC[type].map(site=>({...site,distance:kmBetween({lat:S.c[0],lng:S.c[1]},site)})).filter(x=>x.distance<=8).sort((a,b)=>a.distance-b.distance);
-  const site=candidates.find(x=>chosen.every(y=>kmBetween(x,y)>=2.2))||candidates[0];
-  if(site){chosen.push(site);addS(type,site.lat,site.lng,2,site)}
- }
- if(S.st.length<3)toast("Some service locations were not found nearby. You can build at mapped sites from the Build panel.");
+function seedStartingStations(type){
+ const candidates=FAC[type].map(site=>({...site,distance:kmBetween({lat:S.c[0],lng:S.c[1]},site)})).filter(x=>x.distance<=8).sort((a,b)=>a.distance-b.distance);
+ const site=candidates[0];
+ if(site)addS(type,site.lat,site.lng,2,site);else addS(type,S.c[0],S.c[1],2,null);
+ toast(T[type].n+" is your starting service. Build other services whenever you are ready.");
 }
 
 try{themeMode=localStorage.getItem("ed-theme")==="light"?"light":"dark"}catch(e){}
@@ -344,31 +343,80 @@ function addV(s,k){const n=S.vh.filter(x=>x.kind===k).length+1,v={id:S.id++,kind
 v.mk=L.marker([s.lat,s.lng],{icon:icon(cadVehicle(k),34,"vm"),interactive:false,zIndexOffset:500}).addTo(map);v.mk.getElement().style.display="none";S.vh.push(v)}
 function addS(type,lat,lng,nv,site){const n=S.st.filter(s=>s.type===type).length+1,s={id:S.id++,type,lat,lng,lv:1,name:site?siteLabel(site):T[type].n+" "+n,siteId:site?.id||null,facilities:[]};
 s.mk=L.marker([lat,lng],{icon:icon(`<div class="sk ${type}">${T[type].k}</div><div class="ml"></div>`,26,"mk")}).addTo(map).on("click",()=>openStationMenu(s.id));S.st.push(s);for(let i=0;i<nv;i++)addV(s,BASE[type])}
-function addH(lat,lng,site){const n=S.hosp.length+1,h={id:S.id++,lat,lng,lv:1,name:site?siteLabel(site):"Hospital "+n,siteId:site?.id||null,facilities:["A&E department"],treated:0};h.mk=L.marker([lat,lng],{icon:icon('<div class="sk ems">H</div><div class="ml">A&E</div>',30,"mk")}).addTo(map).on("click",()=>openHospitalMenu(h.id));S.hosp.push(h);return h}
+function addH(lat,lng,site){const n=S.hosp.length+1,h={id:S.id++,lat,lng,lv:1,name:site?siteLabel(site):"Hospital "+n,siteId:site?.id||null,facilities:["A&E department"],treated:0,patients:[],reserved:0};h.mk=L.marker([lat,lng],{icon:icon('<div class="sk ems">H</div><div class="ml">A&E</div>',30,"mk")}).addTo(map).on("click",()=>openHospitalMenu(h.id));S.hosp.push(h);return h}
 function incidentGlyph(title){const t=title.toLowerCase();if(/fire|smoke|burn/.test(t))return "🔥";if(/cardiac|chest pain|overdose|medical/.test(t))return "✚";if(/burglary|shoplift|siege|assault|disorder|domestic|suspect/.test(t))return "⚑";if(/collision|vehicle|motorway|traffic|railway|breakdown/.test(t))return "⚠";if(/water|flood|river/.test(t))return "≈";if(/missing|search|hiker|cliff/.test(t))return "⌖";if(/gas|chemical|spill|industrial/.test(t))return "☣";if(/aircraft|airport/.test(t))return "✈";if(/lift|trapped/.test(t))return "▣";if(/animal|cat|dog/.test(t))return "♧";return "!"}
-function spawn(){if(S.ms.length>=Math.min(8,3+(S.done/3|0)))return;const P=SC.filter(s=>s[5]<=S.done),sc=P[Math.random()*P.length|0];
-const zone=S.zones[Math.random()*S.zones.length|0]||{lat:S.c[0],lng:S.c[1],km:COVERAGE[0].km},radius=zone.km,dy=(Math.random()*2-1)*radius/111.32,dx=(Math.random()*2-1)*radius/(111.32*Math.max(.2,Math.cos(zone.lat*Math.PI/180))),q=sn([zone.lat+dy,zone.lng+dx]),m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:sc[2],dur:sc[3]*2.5,rw:sc[4],ttl:180,w:false,p:0};
-m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));S.ms.push(m);toast("🚨 New call: "+m.title)}
+const PATIENT_RULES={
+ "Cardiac arrest":{category:"Cardiac emergency",department:"Cardiology"},
+ "Suspected cardiac event":{category:"Cardiac emergency",department:"Cardiology"},
+ "Overdose":{category:"Poisoning / overdose",department:"A&E department"},
+ "Street assault":{category:"Assault injuries",department:"A&E department"},
+ "Traffic collision":{category:"Major trauma",department:"Trauma centre"},
+ "Road traffic collision":{category:"Major trauma",department:"Trauma centre"},
+ "House fire":{category:"Smoke inhalation / injury",department:"A&E department"},
+ "Person with severe burns":{category:"Severe burns",department:"Burns unit"},
+ "Suspected stroke":{category:"Stroke",department:"Stroke unit"},
+ "Maternity emergency":{category:"Maternity emergency",department:"Maternity"},
+ "Child in respiratory distress":{category:"Paediatric emergency",department:"Paediatrics"},
+ "Railway incident":{category:"Trauma",department:"Trauma centre"},
+ "Bus collision":{category:"Multiple trauma",department:"Trauma centre"},
+ "Motorway pile-up":{category:"Multiple trauma",department:"Trauma centre"}
+};
+const PRISONER_RULES={"Shoplifting suspect":{count:1,description:"The suspect must be transported to a custody suite with an available cell."}};
+function ownedCount(k){return S.vh.filter(v=>v.kind===k).length}
+function hospitalForPatient(rule){return S.hosp.find(h=>(h.facilities||[]).includes(rule.department)&&(h.patients||[]).length+(h.reserved||0)<HOSPITAL_CAP[h.lv])||null}
+function custodyStation(){return S.st.find(st=>st.type==="police"&&(st.facilities||[]).includes("Custody suite")&&(st.prisoners||[]).length+(st.cellsReserved||0)<4)||null}
+function missionEligible(sc){
+ if(sc[5]>S.done||!Object.entries(sc[2]).every(([k,n])=>ownedCount(k)>=n))return false;
+ const patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
+ if(patient&&!hospitalForPatient(patient))return false;
+ if(prisoner&&(!custodyStation()||ownedCount("van")<1))return false;
+ return true;
+}
+function spawn(){
+ if(S.ms.length>=Math.min(8,3+(S.done/3|0)))return;
+ const P=SC.filter(missionEligible);if(!P.length)return;
+ const sc=P[Math.random()*P.length|0],patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
+ const hospital=patient?hospitalForPatient(patient):null,custody=prisoner?custodyStation():null;
+ if(patient&&!hospital||prisoner&&(!custody||ownedCount("van")<1))return;
+ const zone=S.zones[Math.random()*S.zones.length|0]||{lat:S.c[0],lng:S.c[1],km:COVERAGE[0].km},radius=zone.km,dy=(Math.random()*2-1)*radius/111.32,dx=(Math.random()*2-1)*radius/(111.32*Math.max(.2,Math.cos(zone.lat*Math.PI/180))),q=sn([zone.lat+dy,zone.lng+dx]);
+ const m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:sc[4],ttl:240,w:false,p:0,elapsed:0,escalated:false,patient:patient||null,prisoner:prisoner||null,hospitalId:hospital?.id||null,custodyId:custody?.id||null};
+ if(hospital)hospital.reserved=(hospital.reserved||0)+1;if(custody)custody.cellsReserved=(custody.cellsReserved||0)+1;
+ m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));S.ms.push(m);toast("🚨 New call: "+m.title)
+}
 function release(m){for(const v of S.vh)if(v.mid===m.id){const s=S.st.find(s=>s.id===v.sid);v.mid=null;v.status="back";go(v,[s.lat,s.lng])}}
-function finish(m,good){S.ms=S.ms.filter(x=>x!==m);m.mk.remove();release(m);if(S.om===m.id)closeD();
-if(good){S.cr+=m.rw;S.done++;S.score+=100;toast("✔ "+m.title+" resolved, +"+fm(m.rw)+" · +100 reputation")}else{S.cr=Math.max(0,S.cr-150);S.fail++;S.score=Math.max(0,S.score-25);toast("✖ "+m.title+" got no response, -$150 · -25 reputation")}}
+function finish(m,good){
+ S.ms=S.ms.filter(x=>x!==m);m.mk.remove();release(m);if(S.om===m.id)closeD();
+ if(m.hospitalId){const h=S.hosp.find(x=>x.id===m.hospitalId);if(h){h.reserved=Math.max(0,(h.reserved||0)-1);if(good)h.patients.push({category:m.patient?.category||"Patient",remaining:90})}}
+ if(m.custodyId){const st=S.st.find(x=>x.id===m.custodyId);if(st){st.cellsReserved=Math.max(0,(st.cellsReserved||0)-1);if(good)st.prisoners=(st.prisoners||[]).concat([{remaining:120}])}}
+ if(good){S.cr+=m.rw;S.done++;S.score+=100;toast("✔ "+m.title+" resolved, +"+fm(m.rw)+" · +100 reputation")}else{S.cr=Math.max(0,S.cr-150);S.fail++;S.score=Math.max(0,S.score-25);toast("✖ "+m.title+" got no response, -$150 · -25 reputation")}
+}
 function step(dt){
 for(const v of S.vh){if(!v.path||(v.status!=="out"&&v.status!=="back"))continue;v.d+=spd(v)*dt;const n=v.path.length;
 if(v.d>=v.cum[n-1]){const p=v.path[n-1];v.lat=p[0];v.lng=p[1];v.path=null;v.status=v.status==="back"?"idle":"scene";continue}
 let i=1;while(v.cum[i]<v.d)i++;const f=(v.d-v.cum[i-1])/(v.cum[i]-v.cum[i-1]||1),a=v.path[i-1],b=v.path[i];v.lat=a[0]+(b[0]-a[0])*f;v.lng=a[1]+(b[1]-a[1])*f}
+for(const st of S.st){st.prisoners=(st.prisoners||[]).filter(p=>(p.remaining-=dt)>0)}
+for(const h of S.hosp){h.patients=(h.patients||[]).filter(p=>(p.remaining-=dt)>0)}
 for(const m of S.ms.slice()){
-if(m.w){m.p+=dt;if(m.p>=m.dur)finish(m,true)}
-else if(asg(m)){if(NK(m).every(k=>sceneN(m,k)>=m.need[k])){m.w=true;m.p=0;m.mk.getElement().classList.add("w")}}
-else{m.ttl-=dt;if(m.ttl<=0)finish(m,false)}}}
+ if(m.w){m.p+=dt;if(m.p>=m.dur)finish(m,true)}
+ else if(asg(m)){
+  m.elapsed=(m.elapsed||0)+dt;
+  if(!m.escalated&&m.elapsed>=35){
+   const extra=NK(m).find(k=>S.vh.some(v=>v.kind===k&&ok(v)&&!v.mid));
+   if(extra){m.need[extra]++;m.escalated=true;toast("Incident escalating: additional "+U[extra].n.toLowerCase()+" requested at "+m.title)}
+  }
+  if(NK(m).every(k=>sceneN(m,k)>=m.need[k])){m.w=true;m.p=0;m.mk.getElement().classList.add("w")}
+ }else{m.ttl-=dt;if(m.ttl<=0)finish(m,false)}
+}}
 function draw(){const c={};for(const v of S.vh){const h=v.status==="idle";if(h!==v.hid){v.hid=h;v.mk.getElement().style.display=h?"none":""}if(h)continue;v.mk.setLatLng([v.lat,v.lng]);
 const o=v.status==="scene"?(c[v.mid]=(c[v.mid]===undefined?-1:c[v.mid])+1):-1;
 if(o!==v.o){v.o=o;v.mk.getElement().firstChild.style.transform=o<0?"":`translate(${(o%3-1)*30}px,${-36-Math.floor(o/3)*30}px)`}}}
 function openStationMenu(id){
- const s=S.st.find(x=>x.id===id);if(!s)return;
+ const s=S.st.find(x=>x.id===id);if(!s)return;s.prisoners=s.prisoners||[];s.cellsReserved=s.cellsReserved||0;
  const units=S.vh.filter(v=>v.sid===s.id);
  $("#md").hidden=false;
  $("#md").innerHTML=`<div class="card"><div class="mh"><b>${T[s.type].n} station</b><button data-x aria-label="Close">✕</button></div>
  <p class="mute">Level ${s.lv} · ${units.length}/${CAP[s.lv]} vehicles · ${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</p>
+ ${s.type==="police"&&s.lv>=2?((s.facilities||[]).includes("Custody suite")?`<p class="mute">Custody: ${s.prisoners.length}/4 cells occupied · ${s.cellsReserved} reserved</p>`:`<button data-custody="${s.id}" ${S.cr<3500?"disabled":""}>Build custody suite · ${fm(3500)} (4 cells)</button>`):""}
  <label>Station name</label><div class="rename-row"><input id="station-name" value="${String(s.name).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><button data-save-station="${s.id}">Save</button></div>
  <h3>Station facilities</h3><p>${s.facilities.length?s.facilities.join(", "):"No specialist facilities installed yet."}</p>
  ${s.lv<3?`<button class="pri" data-u="${s.id}" ${S.cr<UP[s.lv+1]?"disabled":""}>Upgrade / expand station · ${fm(UP[s.lv+1])}</button>`:`<p class="mute">Maximum station level reached.</p>`}
@@ -377,7 +425,7 @@ function openStationMenu(id){
  </div>`;
 }
 function openHospitalMenu(id){
- const h=S.hosp.find(x=>x.id===id);if(!h)return;
+ const h=S.hosp.find(x=>x.id===id);if(!h)return;h.patients=h.patients||[];h.reserved=h.reserved||0;
  const owned=h.facilities||["A&E department"];
  const departments=HOSPITAL_DEPARTMENTS.map(d=>{const has=owned.includes(d.name);return '<div class="row col"><b>'+d.name+'</b><span class="mute">'+d.desc+'</span>'+(has?'<span class="chip">Purchased</span>':'<button data-hdept="'+h.id+':'+d.id+'" '+(S.cr<d.cost?'disabled':'')+'>Build department · '+fm(d.cost)+'</button>')+'</div>'}).join("");
  $("#md").hidden=false;
@@ -403,11 +451,11 @@ if(S.build)$("#bnt").textContent="Choose a real mapped location below";
 let h;
 if(S.tab==="m")h=S.ms.length?`<p class="mute">Tap a call to dispatch units.</p>`+[...S.ms].sort((a,b)=>a.ttl-b.ttl).map(m=>`<button class="row" data-m="${m.id}"><b>${m.title}</b><span class="mute" data-cd="${m.id}"></span><span class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${asgN(m,k)}/${m.need[k]}</span>`).join("")}</span></button>`).join(""):`<p class="mute">No active calls. Stay ready.</p>`;
 else if(S.tab==="v"){
- const kinds=UK.filter(k=>S.st.some(st=>st.type===U[k].s&&U[k].l<=st.lv));
+ const kinds=UK.filter(k=>S.st.some(st=>st.type===U[k].s&&U[k].l<=st.lv&&(k!=="van"||(st.facilities||[]).includes("Custody suite"))));
  const current=S.unitFilter==="all"?null:S.unitFilter;
  const tabs=`<div class="unit-tabs"><button class="${!current?"on":""}" data-unit-tab="all">▦ All</button>${kinds.map(k=>`<button class="${current===k?"on":""}" data-unit-tab="${k}"><span class="unit-ico">${menuIcon(k)}</span><span>${U[k].code}</span></button>`).join("")}</div>`;
  const cards=S.st.map(st=>{
-  const available=UK.filter(k=>U[k].s===st.type&&U[k].l<=st.lv&&(!current||current===k));
+  const available=UK.filter(k=>U[k].s===st.type&&U[k].l<=st.lv&&(!current||current===k)&&(k!=="van"||(st.facilities||[]).includes("Custody suite")));
   const vehicles=S.vh.filter(v=>v.sid===st.id&&(!current||v.kind===current));
   if(current&&!available.length&&!vehicles.length)return "";
   return `<section class="unit-station ${st.type}"><div class="unit-station-head"><b>${st.name}</b><span class="mute">${vehicles.length} unit${vehicles.length===1?"":"s"}</span></div>${vehicles.map(v=>`<div class="unit-card"><span class="unit-ico">${menuIcon(v.kind)}</span><span class="unit-info"><b>${v.name}</b><small>${U[v.kind].code} · ${{idle:"At station",out:"En route",scene:"On scene",back:"Returning"}[v.status]}</small></span><button data-manage-station="${st.id}">Manage</button></div>`).join("")||`<p class="mute">No units of this type at this station.</p>`}${available.length?`<div class="unit-buy">${available.map(k=>`<button data-v="${st.id}:${k}" ${S.vh.filter(v=>v.sid===st.id).length>=CAP[st.lv]||S.cr<U[k].c?"disabled":""}>${menuIcon(k)} Add ${U[k].code} · ${fm(U[k].c)}</button>`).join("")}</div>`:""}</section>`;
@@ -431,8 +479,8 @@ function drawD(){
 const m=S.ms.find(x=>x.id===S.om);if(!m)return closeD();
 const A=S.vh.filter(ok).map(v=>({v,e:eta(v,m)})).sort((a,b)=>(!m.need[a.v.kind]-!m.need[b.v.kind])||a.e-b.e);
 const sn=k=>A.filter(o=>S.sel.has(o.v.id)&&o.v.kind===k).length;
-const miss=NK(m).filter(k=>A.filter(o=>o.v.kind===k).length+asgN(m,k)<m.need[k]).map(k=>S.vh.some(v=>v.kind===k)?`All your ${U[k].n.toLowerCase()}s are busy. Wait for one to return or buy another.`:`This call needs a ${U[k].n.toLowerCase()}. Upgrade your ${T[U[k].s].n.toLowerCase()} station to level ${U[k].l}, then buy one in the Build tab.`);
-$("#md").hidden=false;$("#md").innerHTML=`<div class="card"><div class="mh"><b>🚨 ${m.title}</b><button data-x aria-label="Close">✕</button></div><p>${m.desc}</p><div class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${U[k].n} ${asgN(m,k)+sn(k)}/${m.need[k]}</span>`).join("")}</div>${miss.map(t=>`<p class="warn">${t}</p>`).join("")}<div class="ul">${A.map(o=>`<button class="row ${o.v.type}${S.sel.has(o.v.id)?" on":""}" data-pick="${o.v.id}"><span>${menuIcon(o.v.kind)} ${o.v.name}</span><span class="mute">${o.v.status==="idle"?"At station":"Returning"}, ${Math.ceil(o.e)}s away</span></button>`).join("")||`<p class="mute">All units are busy.</p>`}</div><div class="act"><button data-auto>Auto-pick</button>${asg(m)?"<button data-recall>Recall units</button>":""}<button class="pri" data-go ${S.sel.size?"":"disabled"}>Dispatch ${S.sel.size||""}</button></div></div>`}
+const miss=NK(m).filter(k=>A.filter(o=>o.v.kind===k).length+asgN(m,k)<m.need[k]).map(k=>S.vh.some(v=>v.kind===k)?`All your ${U[k].n.toLowerCase()}s are busy. Wait for one to return or buy another.`:`This call needs a ${U[k].n.toLowerCase()}. Build or upgrade your ${T[U[k].s].n.toLowerCase()} station, then buy one in the Build tab.`);
+$("#md").hidden=false;$("#md").innerHTML=`<div class="card"><div class="mh"><b>🚨 ${m.title}</b><button data-x aria-label="Close">✕</button></div><p>${m.desc}</p>${m.patient?`<p class="mute">Patient category: <b>${m.patient.category}</b> · Required hospital facility: <b>${m.patient.department}</b>. A suitable hospital place has been reserved.</p>`:""}${m.prisoner?`<p class="mute">Prisoner transport: ${m.prisoner.description} A custody cell has been reserved.</p>`:""}<div class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${U[k].n} ${asgN(m,k)+sn(k)}/${m.need[k]}</span>`).join("")}</div>${miss.map(t=>`<p class="warn">${t}</p>`).join("")}<div class="ul">${A.map(o=>`<button class="row ${o.v.type}${S.sel.has(o.v.id)?" on":""}" data-pick="${o.v.id}"><span>${menuIcon(o.v.kind)} ${o.v.name}</span><span class="mute">${o.v.status==="idle"?"At station":"Returning"}, ${Math.ceil(o.e)}s away</span></button>`).join("")||`<p class="mute">All units are busy.</p>`}</div><div class="act"><button data-auto>Auto-pick</button>${asg(m)?"<button data-recall>Recall units</button>":""}<button class="pri" data-go ${S.sel.size?"":"disabled"}>Dispatch ${S.sel.size||""}</button></div></div>`}
 document.addEventListener("click",e=>{
 if(e.target.id==="md")return closeD();
 const b=e.target.closest("button");if(!b)return;const d=b.dataset,m=S.ms.find(x=>x.id===S.om);
@@ -444,6 +492,7 @@ else if(d.manageStation){openStationMenu(+d.manageStation)}
 else if(d.saveStation){const st=S.st.find(x=>x.id==d.saveStation),val=$("#station-name")?.value.trim();if(st&&val){st.name=val;toast("Station renamed");render();openStationMenu(st.id)}}
 else if(d.saveUnit){const v=S.vh.find(x=>x.id==d.saveUnit),val=$("#unit-name-"+d.saveUnit)?.value.trim();if(v&&val){v.name=val;toast("Unit renamed");render();openStationMenu(v.sid)}}
 else if(d.saveHospital){const h=S.hosp.find(x=>x.id==d.saveHospital),val=$("#hospital-name")?.value.trim();if(h&&val){h.name=val;toast("Hospital renamed");render();openHospitalMenu(h.id)}}
+else if(d.custody){const st=S.st.find(x=>x.id==d.custody);if(st&&st.type==="police"&&st.lv>=2&&!(st.facilities||[]).includes("Custody suite")&&S.cr>=3500){S.cr-=3500;st.facilities.push("Custody suite");st.prisoners=[];st.cellsReserved=0;toast("Custody suite opened · 4 cells available");render();openStationMenu(st.id)}}
 else if(d.openHospital){openHospitalMenu(+d.openHospital)}
 else if(d.hdept){const [hid,deptId]=d.hdept.split(":"),h=S.hosp.find(x=>x.id==hid),dept=HOSPITAL_DEPARTMENTS.find(x=>x.id===deptId);if(h&&dept&&!(h.facilities||[]).includes(dept.name)&&S.cr>=dept.cost){S.cr-=dept.cost;h.facilities=h.facilities||["A&E department"];h.facilities.push(dept.name);toast(h.name+" opened "+dept.name);render();openHospitalMenu(h.id)}}
 else if(d.missionPack){const pack=MISSION_PACKS.find(x=>x.id===d.missionPack);if(pack&&!purchasedMissions.has(pack.id)&&S.cr>=pack.cost){S.cr-=pack.cost;purchasedMissions.add(pack.id);for(const call of pack.calls)SC.push(call);toast(pack.name+" mission expansion unlocked");render()}}
@@ -451,7 +500,7 @@ else if(d.t){S.tab=d.t;S.unitFilter="all";S.build=null;document.querySelectorAll
 else if(d.b!==undefined){S.build=d.b&&S.build!==d.b?d.b:null;render()}
 else if(d.hu){const h=S.hosp.find(x=>x.id==d.hu);if(h&&h.lv<3&&S.cr>=HOSPITAL_UP[h.lv+1])openHospitalUpgrade(h)}
 else if(d.huc){const [id,index]=d.huc.split(":");const h=S.hosp.find(x=>x.id==id),next=h&&h.lv+1,choice=HOSPITAL_CHOICES[next]?.[+index];if(h&&choice&&next<=3&&S.cr>=HOSPITAL_UP[next]){S.cr-=HOSPITAL_UP[next];h.lv=next;h.facilities.push(choice.name);h.mk.setIcon(icon(`<div class="sk ems">H</div><div class="ml">L${h.lv}</div>`,30,"mk"));toast(h.name+" upgraded: "+choice.name);closeD();render()}}
-else if(d.v){const[i,k]=d.v.split(":"),s=S.st.find(s=>s.id==i);if(S.cr>=U[k].c&&S.vh.filter(v=>v.sid===s.id).length<CAP[s.lv]&&U[k].l<=s.lv){S.cr-=U[k].c;addV(s,k);render()}}
+else if(d.v){const[i,k]=d.v.split(":"),s=S.st.find(s=>s.id==i);if(s&&k==="van"&&!(s.facilities||[]).includes("Custody suite"))return toast("Build a custody suite before buying a prisoner transport van");if(s&&S.cr>=U[k].c&&S.vh.filter(v=>v.sid===s.id).length<CAP[s.lv]&&U[k].l<=s.lv){S.cr-=U[k].c;addV(s,k);render()}}
 else if(d.expandDir){const next=COVERAGE[S.coverage+1],origin=S.zones[S.areaOrigin]||S.zones[0];if(next&&origin&&S.score>=next.score&&S.cr>=next.cost){S.cr-=next.cost;S.coverage++;const gap=origin.km+next.km-.15,latOffset=gap/111.32,lngOffset=gap/(111.32*Math.max(.2,Math.cos(origin.lat*Math.PI/180))),dir=d.expandDir,lat=origin.lat+(dir==="north"?latOffset:dir==="south"?-latOffset:0),lng=origin.lng+(dir==="east"?lngOffset:dir==="west"?-lngOffset:0);addZone(lat,lng,next.km,next.name+" area");S.areaOrigin=S.zones.length-1;toast(next.name+" operational area opened to the "+dir);render()}}
 else if(d.u){const s=S.st.find(s=>s.id==d.u);if(s&&s.lv<3&&S.cr>=UP[s.lv+1])openStationUpgrade(s)}
 else if(d.uc){const [id,index]=d.uc.split(":");const s=S.st.find(x=>x.id==id),next=s&&s.lv+1,choice=UPGRADE_CHOICES[s?.type]?.[next]?.[+index];if(s&&choice&&next<=3&&S.cr>=UP[next]){S.cr-=UP[next];s.lv=next;s.facilities.push(choice.name);toast(s.name+" upgraded: "+choice.name);closeD();render()}}
@@ -474,14 +523,14 @@ $("#sf").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();if(!
 try{const r=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q))).json();
 if(!r.length)throw 0;begin(+r[0].lat,+r[0].lon)}catch(x){$("#stm").textContent="Could not find that place. Check your connection or try another name."}};
 let last, lastDraw=0;
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){spawn();S.spawn=Math.max(30,60-S.done)*(.7+Math.random()*.6)}}if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){spawn();S.spawn=Math.max(30,60-S.done)*({quiet:1.65,normal:1,busy:.7,verybusy:.48}[S.frequency]||1)*(.7+Math.random()*.6)}}if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
 async function begin(lat,lng){
-if(map||begin.b)return;begin.b=1;$("#stm").textContent="Loading real-world station locations...";try{await loadFacilityData()}catch(err){begin.b=0;$("#stm").textContent="Could not load the real-world station data. Please check your connection and try again.";return}$("#stm").textContent="Loading map...";const key="cb1_5tr9_1_b55c9b4778a6b99569c03ecd";OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);S.zones=[];S.areaOrigin=0;$("#st").hidden=true;
+if(map||begin.b)return;S.service=$("#startService").value||"police";S.frequency=$("#callFrequency").value||"normal";begin.b=1;$("#stm").textContent="Loading real-world station locations...";try{await loadFacilityData()}catch(err){begin.b=0;$("#stm").textContent="Could not load the real-world station data. Please check your connection and try again.";return}$("#stm").textContent="Loading map...";const key="cb1_5tr9_1_b55c9b4778a6b99569c03ecd";OFF=!(await probe(key));DLN=DLA/Math.cos(lat*Math.PI/180);S.c=sn([lat,lng]);S.zones=[];S.areaOrigin=0;$("#st").hidden=true;
 map=L.map("map",{preferCanvas:true,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false}).setView(S.c,13);
 coverageRings=[];addZone(S.c[0],S.c[1],COVERAGE[0].km,"Starting area")
 if(OFF)drawGrid();else{baseLayer=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${themeMode==="dark"?"dark_all":"voyager"}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,{maxZoom:19,updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map)}if(!OFF&&!key)netWarn("key");
 map.on("zoomend",updateCadZoom);updateCadZoom();map.on("click",()=>{if(S.build)toast("Choose one of the real-world locations in the Build panel")});
-seedStartingStations();
+seedStartingStations(S.service);
 spawn();render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();requestAnimationFrame(loop);setInterval(render,250)}
 probe().then(o=>{if(!o){$("#sf").hidden=true;$("#stm").textContent="City search is unavailable in this viewer. Pick a city below."}});
 </script>
