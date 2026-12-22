@@ -66,8 +66,14 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #mw{position:relative;flex:1;min-height:0}
 #map{width:100%;height:100%}
 aside{flex:0 0 30%;min-height:0;display:flex;flex-direction:column;background:var(--panel);border-radius:16px 16px 0 0;box-shadow:0 -4px 14px rgba(0,0,0,.16)}
-/* Compact floating service control window */
-main{position:relative;display:block}#mw{height:100%;width:100%}#dock{position:fixed;z-index:1100;left:10px;top:48px;bottom:auto;right:auto;width:min(340px,calc(100vw - 20px));height:min(410px,calc(100vh - 100px));max-height:calc(100vh - 100px);display:flex;flex-direction:column;flex:none;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 4px 16px rgba(0,0,0,.18);padding:0;overflow:hidden}#dock.min{height:auto;max-height:none;width:min(210px,calc(100vw - 20px))}@media(min-width:820px){#dock{left:14px;top:54px;right:auto;bottom:auto;transform:none;width:340px;max-height:72vh}}@media(max-width:600px){#dock{left:7px;top:46px;width:min(300px,calc(100vw - 14px));height:min(390px,calc(100vh - 90px));max-height:calc(100vh - 90px)}#dock.min{height:auto;width:190px}#tabs button{font-size:11px;padding:7px 3px}#pn{font-size:12px}#pn button{font-size:11px}}#ph{display:flex;align-items:center;gap:8px;width:100%;padding:12px 12px 8px;border:0;border-radius:16px 16px 0 0;background:transparent;position:relative;text-align:left;font-size:13px}#ph .pill{display:none}
+/* Tall, narrow floating service control window */
+main{position:relative;display:block}#mw{height:100%;width:100%}
+#dock{position:fixed;z-index:1100;left:10px;top:48px;bottom:auto;right:auto;width:min(270px,calc(100vw - 20px));height:min(620px,calc(100vh - 100px));max-height:calc(100vh - 100px);display:flex;flex-direction:column;flex:none;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 4px 16px rgba(0,0,0,.18);padding:0;overflow:hidden}
+#dock.min{height:auto;max-height:none;width:min(190px,calc(100vw - 20px))}
+@media(min-width:820px){#dock{left:14px;top:54px;width:280px;max-height:calc(100vh - 76px);height:min(680px,calc(100vh - 76px))}}
+@media(max-width:600px){#dock{left:7px;top:44px;width:min(238px,calc(100vw - 14px));height:min(610px,calc(100vh - 88px));max-height:calc(100vh - 88px)}#dock.min{height:auto;width:178px}#tabs button{font-size:10px;padding:6px 2px}#pn{font-size:11px}#pn button{font-size:10px}}
+#ph{display:flex;align-items:center;gap:6px;width:100%;padding:8px 9px 6px;border:0;border-radius:12px 12px 0 0;background:transparent;position:relative;text-align:left;font-size:12px}
+#ph .pill{display:none}
 .pill{position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--mute);opacity:.45}
 #av{display:flex;flex:1;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:13px}
 #chev{font-size:16px;transition:transform .2s}
@@ -76,7 +82,7 @@ main{position:relative;display:block}#mw{height:100%;width:100%}#dock{position:f
 .chip{display:inline-flex;gap:4px;align-items:center;border:1.5px solid var(--c,var(--line));border-radius:99px;padding:1px 8px;font-weight:700;font-size:13px;color:var(--ink)}
 .cs{display:flex;flex-wrap:wrap;gap:6px}
 .fire{--c:var(--fire)}.police{--c:var(--police)}.ems{--c:var(--ems)}
-#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:4px 8px 8px;border-bottom:1px solid var(--line)}#tabs button{min-width:0;padding:7px 4px;font-size:12px;line-height:1.2;white-space:normal}
+#tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px 7px 7px;border-bottom:1px solid var(--line)}#tabs button{min-width:0;padding:6px 4px;font-size:11px;line-height:1.15;white-space:normal}
 #tabs .on,.row.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .on .mute{color:inherit;opacity:.75}
 #pn{flex:1;min-height:0;overflow:auto;padding:6px 8px 10px;display:flex;flex-direction:column;gap:6px;font-size:13px}#pn h3{font-size:14px;margin:5px 0 2px}#pn button{font-size:12px;padding:6px 9px}#pn .row{gap:4px 9px;padding:8px 9px}#pn .mute{font-size:12px}
