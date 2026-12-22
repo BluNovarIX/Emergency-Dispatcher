@@ -3,6 +3,10 @@ name: Refresh emergency services data
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/build_dataset.py'
+      - '.github/workflows/refresh-data.yml'
   schedule:
     - cron: '0 5 1 * *'
 
