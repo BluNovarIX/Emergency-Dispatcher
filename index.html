@@ -565,7 +565,7 @@ function spawn(){
  const m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:sc[4],ttl:240,w:false,p:0,elapsed:0,escalated:false,patient:patient||null,prisoner:prisoner||null,hospitalId:hospital?.id||null,custodyId:custody?.id||null};
  if(prisoner)m.need.van=1;
  if(hospital)hospital.reserved=(hospital.reserved||0)+1;if(custody)custody.cellsReserved=(custody.cellsReserved||0)+1;
- m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));
+ m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk"),interactive:false}).addTo(map);
  S.ms.push(m);toast("🚨 New call: "+m.title);autoDispatchCall(m);return true
 }
 function autoDispatchCall(m){const centre=(S.dc||[]).find(dc=>dc.auto&&hav([dc.lat,dc.lng],[m.lat,m.lng])<=dc.radius*1000);if(!centre)return 0;let sent=0;const available=S.vh.filter(ok);for(const k of NK(m)){let needed=m.need[k]-asgN(m,k);const units=available.filter(v=>v.kind===k&&!v.mid).sort((a,b)=>hav([a.lat,a.lng],[m.lat,m.lng])-hav([b.lat,b.lng],[m.lat,m.lng]));for(const v of units){if(needed<=0)break;v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);needed--;sent++}}if(sent)toast("Dispatch centre assigned "+sent+" unit"+(sent===1?"":"s")+" automatically");return sent}
@@ -666,7 +666,7 @@ const miss=NK(m).filter(k=>A.filter(o=>o.v.kind===k).length+asgN(m,k)<m.need[k])
 $("#md").hidden=false;$("#md").innerHTML=`<div class="card"><div class="mh"><b>🚨 ${m.title}</b><button data-x aria-label="Close">✕</button></div><p>${m.desc}</p>${m.patient?`<p class="mute">Patient category: <b>${m.patient.category}</b> · Required hospital facility: <b>${m.patient.department}</b>. A suitable hospital place has been reserved.</p>`:""}${m.prisoner?`<p class="mute">Prisoner transport: ${m.prisoner.description} A custody cell has been reserved.</p>`:""}<div class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${U[k].n} ${asgN(m,k)+sn(k)}/${m.need[k]}</span>`).join("")}</div>${miss.map(t=>`<p class="warn">${t}</p>`).join("")}<div class="ul">${A.map(o=>`<button class="row ${o.v.type}${S.sel.has(o.v.id)?" on":""}" data-pick="${o.v.id}"><span>${menuIcon(o.v.kind)} ${o.v.name}</span><span class="mute">${o.v.status==="idle"?"Available · at station":"Available · returning to station"}, ${Math.ceil(o.e)}s away</span></button>`).join("")||`<p class="mute">All units are busy.</p>`}</div><div class="act"><button data-auto>Auto-pick</button>${asg(m)?"<button data-recall>Recall units</button>":""}<button class="pri" data-go ${S.sel.size?"":"disabled"}>Dispatch ${S.sel.size||""}</button></div></div>`}
 document.addEventListener("click",e=>{
 if(e.target.id==="md")return closeD();
-const b=e.target.closest("button");if(!b)return;const d=b.dataset,m=S.ms.find(x=>x.id===S.om);
+const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.m!==undefined){openD(Number(d.m));return}const m=S.ms.find(x=>x.id===S.om);
 if(d.c)begin(...d.c.split(",").map(Number));
 else if(d.buildPrev||d.buildNext){const types=[...Object.keys(T),"hospital"],i=types.indexOf(S.build),step=d.buildPrev?-1:1;startPlacement(types[(i+step+types.length)%types.length])}
 else if(d.sitePrev){previewBuildSite(placementIndex+Number(d.sitePrev))}
@@ -754,7 +754,7 @@ if(saved){
  for(const dc of (S.dc||[]))dispatchCentreMarker(dc);
  for(const h of S.hosp){h.mk=L.marker([h.lat,h.lng],{icon:icon('<div class="sk ems">H</div><div class="ml">A&E</div>',30,"mk")}).addTo(map).on("click",()=>openHospitalMenu(h.id))}
  for(const v of S.vh){v.mk=L.marker([v.lat,v.lng],{icon:icon(cadVehicle(v.kind),34,"vm"),interactive:false,zIndexOffset:500}).addTo(map);v.mk.getElement().style.display="none"}
- for(const m of S.ms){m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",()=>openD(m.id));if(m.w)m.mk.getElement().classList.add("w")}
+ for(const m of S.ms){m.mk=L.marker([m.lat,m.lng],{icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk"),interactive:false}).addTo(map);if(m.w)m.mk.getElement().classList.add("w")}
  drawCoverage();toast("Saved game loaded")
  }else{seedStartingStations(S.service);drawCoverage();spawn()}
  render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();lastAutoSave=performance.now();requestAnimationFrame(loop);setInterval(render,250);refreshResume()}
