@@ -55,6 +55,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #mw{position:relative;flex:1;min-height:0}
 #map{width:100%;height:100%}
 aside{flex:0 0 30%;min-height:0;display:flex;flex-direction:column;background:var(--panel);border-radius:16px 16px 0 0;box-shadow:0 -4px 14px rgba(0,0,0,.16)}
+/* Expandable bottom control dock */
+main{position:relative;display:block}#mw{height:100%;width:100%}#dock{position:fixed;z-index:1100;left:0;right:0;bottom:0;width:100%;max-height:48vh;flex:none;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}#dock.min{max-height:none}#pn{min-height:0}#bn{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+@media(min-width:820px){#dock{left:50%;right:auto;transform:translateX(-50%);max-width:760px;max-height:44vh}}
 aside.min{flex-basis:auto}
 @media(min-width:820px){aside{flex-basis:32%}aside.min{flex-basis:auto}}
 @media(max-width:600px){aside{flex-basis:30%;max-height:42vh}#av{font-size:11px;gap:4px}.chip{font-size:11px;padding:1px 6px}#tabs button{font-size:11px;padding:6px 3px}.row{padding:7px 8px}}
@@ -126,7 +129,7 @@ body.bld .leaflet-container{cursor:crosshair}
 <aside id="dock">
 <button id="ph" aria-expanded="true" aria-label="Minimise panel"><span class="pill"></span><span id="av"></span><span id="cc" class="chip"></span><span id="chev">▾</span></button>
 <div id="nb" hidden></div>
-<nav id="tabs"><button data-t="m" class="on">Calls</button><button data-t="s">Stations</button><button data-t="v">Vehicles</button><button data-t="b">Build</button><button data-t="x">Expand</button></nav>
+<nav id="tabs"><button data-t="m" class="on">Calls</button><button data-t="s">Stations</button><button data-t="v">Vehicles</button><button data-t="h">Hospitals</button><button data-t="b">Build</button><button data-t="x">Expand</button></nav>
 <div id="pn"></div>
 </aside>
 </main>
@@ -176,7 +179,8 @@ const SC=[
 ["Major building fire","A large commercial building is alight with reports of people inside.",{eng:3,wat:1,lad:1,cmd:1,amb:2,pat:1},20,4200,8],
 ["Search for missing child","A child has gone missing and a coordinated search is required.",{pat:2,k9:1,hel:1},16,2600,8]];
 const COVERAGE=[{km:8,cost:0,name:"Local"},{km:16,cost:3500,name:"Town"},{km:30,cost:9000,name:"District"},{km:50,cost:18000,name:"Regional"},{km:80,cost:35000,name:"County"}];
-const S={cr:8000,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],id:1,sel:new Set(),tab:"m",build:null,spawn:20,om:null,c:[0,0],coverage:0};
+const S={cr:8000,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",build:null,spawn:20,om:null,c:[0,0],coverage:0};
+const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
 let coverageRing=null;
 let map,OFF=0,DLA=.006,DLN=.009;
 const fm=n=>"$"+Math.round(n).toLocaleString("en-GB"),NK=m=>Object.keys(m.need);
@@ -206,6 +210,7 @@ function addV(s,k){const n=S.vh.filter(x=>x.kind===k).length+1,v={id:S.id++,kind
 v.mk=L.marker([s.lat,s.lng],{icon:icon(cadVehicle(k),34,"vm"),interactive:false,zIndexOffset:500}).addTo(map);v.mk.getElement().style.display="none";S.vh.push(v)}
 function addS(type,lat,lng,nv){const n=S.st.filter(s=>s.type===type).length+1,s={id:S.id++,type,lat,lng,lv:1,name:T[type].n+" "+n};
 s.mk=L.marker([lat,lng],{icon:icon(`<div class="sk ${type}">${T[type].k}</div><div class="ml"></div>`,26,"mk")}).addTo(map);S.st.push(s);for(let i=0;i<nv;i++)addV(s,BASE[type])}
+function addH(lat,lng){const n=S.hosp.length+1,h={id:S.id++,lat,lng,lv:1,name:"Hospital "+n,treated:0};h.mk=L.marker([lat,lng],{icon:icon('<div class="sk ems">H</div><div class="ml">A&E</div>',30,"mk")}).addTo(map);S.hosp.push(h);return h}
 function spawn(){if(S.ms.length>=Math.min(8,3+(S.done/3|0)))return;const P=SC.filter(s=>s[5]<=S.done),sc=P[Math.random()*P.length|0];
 const radius=COVERAGE[S.coverage].km,dist=Math.sqrt(Math.random())*radius,bearing=Math.random()*Math.PI*2,dy=(dist*Math.cos(bearing))/111.32,dx=(dist*Math.sin(bearing))/(111.32*Math.max(.2,Math.cos(S.c[0]*Math.PI/180))),q=sn([S.c[0]+dy,S.c[1]+dx]),m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:sc[2],dur:sc[3]*2.5,rw:sc[4],ttl:180,w:false,p:0};
 m.mk=L.marker([m.lat,m.lng],{icon:icon('<div class="mc">!</div><div class="ml"></div>',28,"mk")}).addTo(map).on("click",()=>openD(m.id));S.ms.push(m);toast("🚨 New call: "+m.title)}
@@ -229,16 +234,17 @@ $("#av").innerHTML="Free "+UK.filter(k=>S.vh.some(v=>v.kind===k)).map(k=>`<span 
 for(const s of S.st){const vs=S.vh.filter(v=>v.sid===s.id);s.mk.getElement().querySelector(".ml").textContent="L"+s.lv+" "+vs.filter(v=>v.status==="idle").length+"/"+vs.length}
 for(const m of S.ms)m.mk.getElement().querySelector(".ml").textContent=NK(m).map(k=>U[k].i+asgN(m,k)+"/"+m.need[k]).join(" ");
 $("#bn").hidden=!S.build;document.body.classList.toggle("bld",!!S.build);
-if(S.build)$("#bnt").textContent="Tap the map to build a "+T[S.build].n.toLowerCase()+" station for "+fm(COST);
+if(S.build)$("#bnt").textContent=S.build==="hospital"?"Tap the map to build a hospital for "+fm(HOSPITAL_COST):"Tap the map to build a "+T[S.build].n.toLowerCase()+" station for "+fm(COST);
 let h;
 if(S.tab==="m")h=S.ms.length?`<p class="mute">Tap a call to dispatch units.</p>`+[...S.ms].sort((a,b)=>a.ttl-b.ttl).map(m=>`<button class="row" data-m="${m.id}"><b>${m.title}</b><span class="mute" data-cd="${m.id}"></span><span class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${U[k].i} ${asgN(m,k)}/${m.need[k]}</span>`).join("")}</span></button>`).join(""):`<p class="mute">No active calls. Stay ready.</p>`;
 else if(S.tab==="v")h=S.st.length?S.st.map(s=>{const n=S.vh.filter(v=>v.sid===s.id).length,full=n>=CAP[s.lv];return `<div class="row ${s.type} col"><b>${s.name} <span class="mute">${n}/${CAP[s.lv]} vehicles</span></b><div class="bs">${UK.filter(k=>U[k].s===s.type&&U[k].l<=s.lv).map(k=>`<button data-v="${s.id}:${k}" ${full||S.cr<U[k].c?"disabled":""}>${U[k].i} ${U[k].n} · ${fm(U[k].c)}</button>`).join("")}</div>${S.vh.filter(v=>v.sid===s.id).map(v=>`<div class="row ${v.type}"><span>${U[v.kind].i} <b>${v.name}</b></span><span class="mute">${{idle:"At station",out:"En route",scene:"On scene",back:"Returning"}[v.status]}</span></div>`).join("")||`<span class="mute">No vehicles assigned yet.</span>`}</div>`}).join(""):`<p class="mute">No stations available. Build a station first, then purchase vehicles here.</p>`;
 else if(S.tab==="s")h=S.st.length?S.st.map(s=>{const n=S.vh.filter(v=>v.sid===s.id).length;const nx=UK.filter(k=>U[k].s===s.type&&U[k].l===s.lv+1).map(k=>U[k].n).join(", ");const upgrade=s.lv<3?`<button data-u="${s.id}" ${S.cr<UP[s.lv+1]?"disabled":""}>⬆ Upgrade to level ${s.lv+1} · ${fm(UP[s.lv+1])}</button>`:`<span class="mute">Maximum level</span>`;const unlock=s.lv<3?`<span class="mute">Next level unlocks: ${nx||"more vehicle capacity"}.</span>`:"";return `<div class="row ${s.type} col"><span><b>${s.name}</b> <span class="mute">Level ${s.lv}, ${n}/${CAP[s.lv]} vehicles</span></span><div class="bs">${upgrade}</div>${unlock}</div>`}).join(""):`<p class="mute">No stations built yet. Use Build to place your first station.</p>`;
+else if(S.tab==="h")h=S.hosp.length?S.hosp.map(h=>{const next=h.lv<3?h.lv+1:0;const facilities=h.lv===1?"A&E department":h.lv===2?"A&E, trauma unit":"A&E, trauma, ICU and helipad";return `<div class="row ems col"><b>🏥 ${h.name}</b><span>Level ${h.lv} · ${HOSPITAL_CAP[h.lv]} patient capacity</span><span class="mute">Facilities: ${facilities}</span><span class="mute">Patients treated: ${h.treated}</span>${next?`<button data-hu="${h.id}" ${S.cr<HOSPITAL_UP[next]?"disabled":""}>Expand hospital to level ${next} · ${fm(HOSPITAL_UP[next])}</button>`:`<span class="mute">Maximum expansion reached</span>`}</div>`}).join(""):`<p class="mute">No hospitals yet. Build your first hospital from the Build tab. Hospitals can be expanded to add trauma, intensive care and helipad facilities.</p>`;
 else if(S.tab==="x"){
 const current=COVERAGE[S.coverage],next=COVERAGE[S.coverage+1];
 h=`<p><b>Operational coverage</b></p><div class="row col"><b>${current.name} area</b><span>${current.km} km from your dispatch centre</span><span class="mute">Calls can appear anywhere inside your unlocked area. Build stations inside the boundary.</span></div>${next?`<div class="row col"><b>Next expansion: ${next.name}</b><span>Coverage radius: ${next.km} km</span><span>Cost: ${fm(next.cost)}</span><button class="pri" data-expand="1" ${S.cr<next.cost?"disabled":""}>Purchase expansion</button></div>`:`<p class="mute">You have unlocked the largest coverage area.</p>`}<p class="mute">Your current coverage is shown by the circle on the map.</p>`;
 }
-else h=Object.keys(T).map(t=>`<button class="row ${S.build===t?"on":""}" data-b="${t}"><b>Build ${T[t].n.toLowerCase()} station</b><span class="mute">${fm(COST)}, includes 2 ${U[BASE[t]].n.toLowerCase()}s</span></button>`).join("");
+else h=Object.keys(T).map(t=>`<button class="row ${S.build===t?"on":""}" data-b="${t}"><b>Build ${T[t].n.toLowerCase()} station</b><span class="mute">${fm(COST)}, includes 2 ${U[BASE[t]].n.toLowerCase()}s</span></button>`).join("")+`<button class="row ems ${S.build==="hospital"?"on":""}" data-b="hospital"><b>🏥 Build hospital</b><span class="mute">${fm(HOSPITAL_COST)} · includes A&E</span></button>`;
 if(h!==render.h){$("#pn").innerHTML=h;render.h=h}
 document.querySelectorAll("[data-cd]").forEach(e=>{const m=S.ms.find(x=>x.id==e.dataset.cd);if(m)e.textContent=stat(m)})}
 function openD(id){S.om=id;S.sel=new Set();drawD()}
@@ -256,6 +262,7 @@ if(d.c)begin(...d.c.split(",").map(Number));
 else if(d.m)openD(+d.m);
 else if(d.t){S.tab=d.t;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));render()}
 else if(d.b!==undefined){S.build=d.b&&S.build!==d.b?d.b:null;render()}
+else if(d.hu){const h=S.hosp.find(x=>x.id==d.hu),next=h&&h.lv+1;if(h&&next<=3&&S.cr>=HOSPITAL_UP[next]){S.cr-=HOSPITAL_UP[next];h.lv=next;h.mk.setIcon(icon(`<div class="sk ems">H</div><div class="ml">L${h.lv}</div>`,30,"mk"));toast(h.name+" expanded: "+(h.lv===2?"Trauma unit added":"ICU and helipad added"));render()}}
 else if(d.v){const[i,k]=d.v.split(":"),s=S.st.find(s=>s.id==i);if(S.cr>=U[k].c&&S.vh.filter(v=>v.sid===s.id).length<CAP[s.lv]&&U[k].l<=s.lv){S.cr-=U[k].c;addV(s,k);render()}}
 else if(d.expand!==undefined){const next=COVERAGE[S.coverage+1];if(next&&S.cr>=next.cost){S.cr-=next.cost;S.coverage++;if(coverageRing)coverageRing.setRadius(next.km*1000);toast("Coverage expanded to "+next.name+" ("+next.km+" km)");render()}}
 else if(d.u){const s=S.st.find(s=>s.id==d.u);if(s.lv<3&&S.cr>=UP[s.lv+1]){S.cr-=UP[++s.lv];toast(s.name+" upgraded to level "+s.lv);render()}}
@@ -278,7 +285,7 @@ if(map||begin.b)return;begin.b=1;$("#stm").textContent="Loading map...";const ke
 map=L.map("map",{preferCanvas:true,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false}).setView(S.c,13);
 coverageRing=L.circle(S.c,{radius:COVERAGE[S.coverage].km*1000,color:"#2563d6",weight:2,fillColor:"#2563d6",fillOpacity:.045,interactive:false}).addTo(map);
 OFF?drawGrid():L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${matchMedia("(prefers-color-scheme: dark)").matches?"dark_all":"light_all"}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,{maxZoom:19,updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map);if(!OFF&&!key)netWarn("key");
-map.on("click",e=>{if(!S.build)return;if(hav(S.c,[e.latlng.lat,e.latlng.lng])>COVERAGE[S.coverage].km*1000)return toast("That location is outside your unlocked coverage area");if(S.cr<COST)return toast("Not enough credits");S.cr-=COST;addS(S.build,...sn([e.latlng.lat,e.latlng.lng]),2);toast("New "+T[S.build].n.toLowerCase()+" station built");S.build=null;render()});
+map.on("click",e=>{if(!S.build)return;if(hav(S.c,[e.latlng.lat,e.latlng.lng])>COVERAGE[S.coverage].km*1000)return toast("That location is outside your unlocked coverage area");const p=sn([e.latlng.lat,e.latlng.lng]);if(S.build==="hospital"){if(S.cr<HOSPITAL_COST)return toast("Not enough credits");S.cr-=HOSPITAL_COST;const h=addH(...p);toast(h.name+" built");S.build=null;render();return}if(S.cr<COST)return toast("Not enough credits");S.cr-=COST;addS(S.build,...p,2);toast("New "+T[S.build].n.toLowerCase()+" station built");S.build=null;render()});
 addS("fire",...sn([lat+.008,lng-.012]),2);addS("police",...sn([lat+.006,lng+.012]),2);addS("ems",...sn([lat-.01,lng]),2);
 spawn();render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();requestAnimationFrame(loop);setInterval(render,250)}
 probe().then(o=>{if(!o){$("#sf").hidden=true;$("#stm").textContent="City search is unavailable in this viewer. Pick a city below."}});
