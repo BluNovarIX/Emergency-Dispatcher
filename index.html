@@ -134,7 +134,7 @@ main{position:relative;display:block}#mw{height:100%;width:100%}
 #sf{display:flex;gap:8px}
 #ck{flex:none;width:100%}
 input,select{font:inherit;color:inherit;border-radius:8px}input,select{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);background:var(--panel)}#st label{font-size:12px;font-weight:700;margin-bottom:-8px}#st select{width:100%;padding:10px;background:var(--panel)}
-.pre{display:flex;flex-wrap:wrap;gap:8px}
+.pre{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}.pre .location-result{text-align:left;padding:9px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .mk,.vm{background:none;border:0}
 .mc{width:28px;height:28px;border-radius:50%;background:var(--warn);color:#1b1b1b;font:800 17px/28px sans-serif;text-align:center;animation:pl 1.5s infinite}
 @keyframes pl{from{box-shadow:0 0 0 0 var(--warn)}to{box-shadow:0 0 0 14px transparent}}
@@ -189,8 +189,8 @@ body.bld .leaflet-container{cursor:crosshair}
 <p>Choose your operating area and the first emergency service you want to run. You can build other services as your organisation grows.</p>
 <label for="startService">Starting service</label><select id="startService"><option value="police">Police service</option><option value="fire">Fire and rescue service</option><option value="ems">Ambulance service</option></select>
 <label for="callFrequency">Call frequency</label><select id="callFrequency"><option value="quiet">Quiet</option><option value="normal" selected>Normal</option><option value="busy">Busy</option><option value="verybusy">Very busy</option></select>
-<form id="sf"><input id="q" placeholder="Search a city or address" aria-label="Search a city or address"><button class="pri">Start here</button></form>
-<div class="pre" id="pre"></div>
+<form id="sf"><input id="q" placeholder="Search any UK town, village or city" aria-label="Search any UK town, village or city"><button class="pri">Search locations</button></form>
+<p class="mute" style="margin:5px 0">Choose any result, including small towns and villages.</p><div class="pre" id="pre"></div>
 <p class="warn" id="stm"></p>
 <div id="resumeBox" hidden><p id="resumeInfo" class="mute"></p><button class="pri" id="resumeGameBtn">Continue saved game</button> <button id="discardSaveBtn">Start a new game instead</button></div>
 </div></div>
@@ -537,14 +537,37 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSettings()});
 $("#pz").onclick=()=>{S.pz=!S.pz;$("#pz").textContent=S.pz?"▶":"⏸"};
 $("#sp").onclick=()=>{S.sp=S.sp===1?2:S.sp===2?4:1;$("#sp").textContent=S.sp+"×"};
 $("#ph").onclick=()=>{const m=$("#dock").classList.toggle("min");$("#ph").setAttribute("aria-expanded",!m);$("#ph").setAttribute("aria-label",m?"Open panel":"Minimise panel");setTimeout(()=>map&&map.invalidateSize(),50)};
-$("#pre").innerHTML=CITIES.map(c=>`<button data-c="${c[1]},${c[2]}">${c[0]}</button>`).join("");
+const pre=$("#pre");
+function showLocationResults(items){
+ pre.replaceChildren();
+ if(!items.length){pre.textContent="No matching places found. Try adding the county or region.";return}
+ items.forEach(item=>{
+  const b=document.createElement("button");
+  b.type="button";b.className="location-result";
+  const a=item.address||{},place=a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb||item.name||item.display_name.split(",")[0];
+  const region=[a.county,a.state,a.country].filter(Boolean).join(", ");
+  b.textContent=region?place+" · "+region:item.display_name;
+  b.addEventListener("click",()=>{ $("#q").value=place;$("#stm").textContent="Loading "+place+"...";pre.replaceChildren();begin(Number(item.lat),Number(item.lon)) });
+  pre.appendChild(b);
+ });
+}
+pre.innerHTML=CITIES.map(c=>`<button type="button" data-c="${c[1]},${c[2]}">${c[0]}</button>`).join("");
 refreshResume();
 $("#resumeGameBtn").onclick=()=>{const data=readSave();if(data)begin(data.state.c[0],data.state.c[1],data);else refreshResume()};
 $("#discardSaveBtn").onclick=()=>{if(confirm("Start a new game? Your saved game will remain available until you overwrite it.")){$("#resumeBox").hidden=true;$("#stm").textContent="Choose your location and start a new game."}};
 window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveGame(true)});
-$("#sf").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();if(!q)return;$("#stm").textContent="Searching...";
-try{const r=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q))).json();
-if(!r.length)throw 0;begin(+r[0].lat,+r[0].lon)}catch(x){$("#stm").textContent="Could not find that place. Check your connection or try another name."}};
+$("#sf").onsubmit=async e=>{
+ e.preventDefault();const q=$("#q").value.trim();if(!q)return;
+ $("#stm").textContent="Searching towns, villages and cities...";pre.textContent="Searching...";
+ try{
+  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&limit=10&countrycodes=gb,ie&q="+encodeURIComponent(q);
+  const r=await(await fetch(url,{headers:{Accept:"application/json"}})).json();
+  if(!r.length){showLocationResults([]);$("#stm").textContent="";return}
+  const places=r.filter(x=>["city","town","village","hamlet","municipality","suburb","quarter","borough","locality"].includes(x.type)||["city","town","village","hamlet","municipality","suburb","quarter","borough","locality"].includes(x.addresstype));
+  const results=places.length?places:r;
+  showLocationResults(results);$("#stm").textContent=results.length+" matching locations found. Select the place you want to start in.";
+ }catch(x){pre.replaceChildren();$("#stm").textContent="Location search could not connect. Check your connection and try again."}
+};
 let last, lastDraw=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!S.pz){const d=dt*S.sp;step(d);S.spawn-=d;if(S.spawn<=0){spawn();S.spawn=Math.max(30,60-S.done)*({quiet:1.65,normal:1,busy:.7,verybusy:.48}[S.frequency]||1)*(.7+Math.random()*.6)}}if(t-lastAutoSave>autoSaveSeconds*1000)saveGame(true);if(t-lastDraw>=80){draw();lastDraw=t}requestAnimationFrame(loop)}
 async function begin(lat,lng,saved=null){
@@ -562,7 +585,7 @@ if(saved){
  drawCoverage();toast("Saved game loaded")
  }else{seedStartingStations(S.service);drawCoverage();spawn()}
  render();setTimeout(()=>map.invalidateSize(),100);last=performance.now();lastAutoSave=performance.now();requestAnimationFrame(loop);setInterval(render,250);refreshResume()}
-probe().then(o=>{if(!o){$("#sf").hidden=true;$("#stm").textContent="City search is unavailable in this viewer. Pick a city below."}});
+// Location search remains available independently of map-tile connectivity.
 </script>
 </body>
 </html>
