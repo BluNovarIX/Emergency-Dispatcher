@@ -79,7 +79,6 @@
 ,60.1382977,-1.2762587,,,,node,3815550537
 ,52.3395431,-2.0506318,,,,node,3986589979
 ,53.5533068,-0.4898505,,,,node,4060705522
-,55.447553,-4.2587674,,,,node,4103260713
 ,51.5231088,-3.5017012,,,,node,4248417060
 ,54.6250506,-3.5502899,,,,node,4362774327
 ,53.3057281,-0.5486418,,,,node,4480900876
@@ -343,7 +342,6 @@
 ,55.8265581,-4.3466024,,,,way,1271226109
 ,55.8056731,-4.2480204,,,,way,1283617433
 ,53.1963089,-2.8899421,,,,way,1284213557
-,51.8314456,-1.8405402,,,,way,1303057185
 ,51.828607,-2.506581,,,,way,1303696041
 ,57.1359618,-4.6883997,,,,way,1323301124
 ,51.3623735,-0.1482346,,,,way,1347068240
@@ -924,6 +922,7 @@ Colwyn Bay Fire Station,53.2884551,-3.7132503,North Wales Fire and Rescue Servic
 Combe Martin Community Fire Station,51.2003364,-4.0253384,Devon and Somerset Fire and Rescue Service,,,way,986967155
 Comber Fire Station,54.5527174,-5.755701,Northern Ireland Fire & Rescue Service,Comber,,way,1039192665
 Community Fire & Rescue Station,51.6359956,-2.3554606,,,,way,83696413
+Community Fire and Rescue Station Northleach,51.8314456,-1.8405402,,,,way,1303057185
 Community Fire Station,53.4485497,0.1395366,,,,node,8917597824
 Community Fire Station,53.2060212,-0.1105151,,Horncastle,LN9 6AG,way,186283753
 Community Fire Station Biggleswade,52.0879868,-0.2594587,,,,way,82081627
@@ -986,6 +985,7 @@ Crumlin Fire  Station,54.6224752,-6.2145704,Northern Ireland Fire & Rescue Servi
 Cudworth Fire Station,53.572226,-1.4295473,,,,way,295339732
 Cumbria Fire and Rescue service,54.1945903,-3.0902732,Cumbria Fire and Rescue service,Ulverston,LA12 0AB,node,986915522
 Cumbria Fire and Rescue Service,54.7118523,-3.4940732,Cumbria Fire and Rescue Service,Maryport,CA15 6NQ,way,1355628909
+Cumnock Community Fire Station,55.4477135,-4.2587959,,Cumnock,,way,1596748919
 Cupar Community Fire Station,56.3151957,-3.0140651,Scottish Fire and Rescue Service,Cupar,KY15 5ER,way,398353320
 Cushendall Fire Station,55.0781655,-6.0572604,Northern Ireland Fire & Rescue Service,,,way,1318437432
 Cwmbran Fire Station,51.6441409,-3.0256449,South Wales Fire and Rescue Service,,,node,975397929
