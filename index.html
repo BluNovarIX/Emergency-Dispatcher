@@ -697,6 +697,14 @@ else if(d.pick){const i=+d.pick;S.sel.has(i)?S.sel.delete(i):S.sel.add(i);drawD(
 else if(d.auto!==undefined&&m){S.sel=new Set();const A=S.vh.filter(ok).sort((a,b)=>eta(a,m)-eta(b,m));for(const k of NK(m)){let n=m.need[k]-asgN(m,k);for(const v of A)if(n>0&&v.kind===k){S.sel.add(v.id);n--}}drawD()}
 else if(d.recall!==undefined&&m){m.w=false;m.mk.getElement().classList.remove("w");release(m);toast("Units recalled");closeD();render()}
 else if(d.go!==undefined&&m){let n=0;for(const v of S.vh)if(S.sel.has(v.id)&&ok(v)){v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);n++}toast("Dispatched "+n+(n>1?" units":" unit"));closeD();render()}});
+// Calls-tab selection is handled in the panel's capture phase so it cannot be swallowed by map or dock bubbling handlers.
+$("#pn").addEventListener("click",e=>{
+ const callButton=e.target.closest("button[data-m]");
+ if(!callButton)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ const callId=Number(callButton.dataset.m);
+ if(Number.isFinite(callId))openD(callId);
+},true);
 $("#themeBtn").onclick=()=>setTheme(themeMode==="dark"?"light":"dark");setTheme(themeMode);
 function closeSettings(){const m=$("#settingsMenu");m.hidden=true;$("#settingsBtn").setAttribute("aria-expanded","false")}
 $("#settingsBtn").onclick=()=>{const m=$("#settingsMenu");m.hidden=!m.hidden;$("#settingsBtn").setAttribute("aria-expanded",String(!m.hidden))};
