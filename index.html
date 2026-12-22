@@ -304,6 +304,12 @@ body.bld #dock{display:none!important}
 body.bld #bn{z-index:1500;left:7px;right:auto;top:46px;bottom:auto;width:min(230px,calc(100vw - 14px));background:transparent!important;box-shadow:none!important;padding:0!important}
 body.bld #bn .build-pop{background:var(--panel);border:1px solid var(--line);box-shadow:0 5px 18px rgba(0,0,0,.3)}
 </style>
+<style>
+/* Menu fix: these must come after the older dock styles */
+#dock #tabs{display:flex;flex-direction:column;gap:5px;padding:0;border:0;overflow-y:auto;min-height:0;max-height:calc(100dvh - 70px);scrollbar-width:none}
+#dock #tabs button{flex:0 0 38px;width:38px;min-width:38px;height:38px;padding:0;font-size:19px;line-height:1}
+#dock #nb:not([hidden]){position:fixed;left:60px;right:10px;bottom:30px;margin:0;font-size:12px}
+</style>
 </head>
 <body>
 <header>
@@ -490,7 +496,8 @@ document.documentElement.dataset.theme=themeMode;
 function setTheme(mode){themeMode=mode;document.documentElement.dataset.theme=mode;try{localStorage.setItem("ed-theme",mode)}catch(e){}const b=$("#themeBtn");if(b){b.textContent=mode==="dark"?"☀ Light":"☾ Dark";b.setAttribute("aria-label","Switch to "+(mode==="dark"?"light":"dark")+" mode")}if(map&&!OFF){if(baseLayer)map.removeLayer(baseLayer);baseLayer=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${mode==="dark"?"dark_all":"voyager"}/{z}/{x}/{y}.png?key=${encodeURIComponent("cb1_5tr9_1_b55c9b4778a6b99569c03ecd")}`,{maxZoom:19,updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map)}}
 const fm=n=>"$"+Math.round(n).toLocaleString("en-GB"),NK=m=>Object.keys(m.need);
 const ok=v=>v.status==="idle"||v.status==="back";
-// Speeds are metres per second: emergency response is capped at 80 km/h, return at 50 km/h; air units remain faster but are also reduced.\n const spd=v=>v.type==="recovery"?16.7:v.kind==="hel"?(v.status==="back"?38.9:55.6):(v.status==="back"?13.9:22.2);
+// Speeds are metres per second: emergency response is capped at 80 km/h, return at 50 km/h; air units remain faster but are also reduced.
+const spd=v=>v.type==="recovery"?16.7:v.kind==="hel"?(v.status==="back"?38.9:55.6):(v.status==="back"?13.9:22.2);
 const hav=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742e3*Math.asin(Math.sqrt(x))};
 const eta=(v,m)=>hav([v.lat,v.lng],[m.lat,m.lng])*(v.kind==="hel"?1:1.35)/spd(v);
 const probe=k=>new Promise(r=>{const i=new Image,t=setTimeout(()=>r(0),1800);i.onload=()=>{clearTimeout(t);r(1)};i.onerror=()=>{clearTimeout(t);r(0)};i.src="https://basemaps.cartocdn.com/rastertiles/voyager/0/0/0.png?key="+encodeURIComponent(k||"")});
@@ -735,7 +742,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#settingsMenu")&&!e.
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSettings()});
 $("#pz").onclick=()=>{S.pz=!S.pz;$("#pz").textContent=S.pz?"▶":"⏸"};
 $("#sp").onclick=()=>{S.sp=S.sp===1?2:S.sp===2?4:1;$("#sp").textContent=S.sp+"×"};
-if(window.matchMedia("(max-width:700px)").matches)$("#dock").classList.add("min");$("#ph").onclick=()=>{const m=$("#dock").classList.toggle("min");$("#ph").setAttribute("aria-expanded",String(!m));$("#ph").setAttribute("aria-label",m?"Open panel":"Minimise panel");setTimeout(()=>map&&map.invalidateSize(),180)};
+$("#ph").onclick=()=>{const m=$("#dock").classList.toggle("min");$("#ph").setAttribute("aria-expanded",String(!m));$("#ph").setAttribute("aria-label",m?"Open panel":"Minimise panel");setTimeout(()=>map&&map.invalidateSize(),180)};
 const pre=$("#pre");
 function showLocationResults(items){
  pre.replaceChildren();
