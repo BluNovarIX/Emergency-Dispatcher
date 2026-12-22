@@ -155,7 +155,7 @@ body.bld .leaflet-container{cursor:crosshair}
 <aside id="dock">
 <button id="ph" aria-expanded="true" aria-label="Minimise panel"><span class="pill"></span><span id="av"></span><span id="cc" class="chip"></span><span id="chev">▾</span></button>
 <div id="nb" hidden></div>
-<nav id="tabs"><button data-t="m" class="on">Calls</button><button data-t="fire">Fire</button><button data-t="police">Police</button><button data-t="ems">Ambulance</button><button data-t="s">Stations</button><button data-t="v">Vehicles</button><button data-t="h">Hospitals</button><button data-t="b">Build</button><button data-t="x">Expand</button></nav>
+<nav id="tabs"><button data-t="m" class="on">Calls</button><button data-t="fire">Fire</button><button data-t="police">Police</button><button data-t="ems">Ambulance</button><button data-t="s">Stations</button><button data-t="v">Vehicles</button><button data-t="h">Hospitals</button><button data-t="missions">Missions</button><button data-t="b">Build</button><button data-t="x">Expand</button></nav>
 <div id="pn"></div>
 </aside>
 </main>
@@ -188,6 +188,36 @@ const UPGRADE_CHOICES={
  ems:{2:[{name:"Specialist response bay",desc:"Adds space for a specialist response vehicle and its equipment."},{name:"Crew training room",desc:"Adds a training room for clinical skills and refresher sessions."}],3:[{name:"Critical care bay",desc:"Adds a dedicated bay for advanced life-support vehicles and equipment."},{name:"Air response base",desc:"Adds facilities to support an air ambulance response team."}]}
 };
 const HOSPITAL_CHOICES={2:[{name:"Trauma centre",desc:"Adds specialist treatment space for serious injuries."},{name:"Paediatric emergency unit",desc:"Adds dedicated emergency treatment space for children."}],3:[{name:"Intensive care unit",desc:"Adds critical care beds for the most seriously ill patients."},{name:"Helipad",desc:"Adds a landing facility for air ambulance transfers."}]};
+const HOSPITAL_DEPARTMENTS=[
+{id:"cardiac",name:"Cardiology",cost:4200,desc:"Heart attacks, cardiac monitoring and specialist heart care."},
+{id:"stroke",name:"Stroke unit",cost:3800,desc:"Rapid assessment and specialist stroke treatment."},
+{id:"maternity",name:"Maternity",cost:5000,desc:"Maternity assessment, labour and delivery."},
+{id:"paediatric",name:"Paediatrics",cost:4500,desc:"Dedicated treatment for babies, children and young people."},
+{id:"orthopaedics",name:"Orthopaedics",cost:4000,desc:"Fracture, bone and joint injury treatment."},
+{id:"burns",name:"Burns unit",cost:6200,desc:"Specialist treatment for serious burns and complex wounds."},
+{id:"neurology",name:"Neurology",cost:5600,desc:"Specialist neurological assessment and treatment."},
+{id:"mental",name:"Mental health",cost:3500,desc:"Crisis assessment and specialist mental health support."},
+{id:"renal",name:"Renal unit",cost:4800,desc:"Kidney care and dialysis services."},
+{id:"icu",name:"Additional intensive care",cost:7000,desc:"More critical-care capacity for seriously ill patients."}
+];
+const MISSION_PACKS=[
+{id:"road",name:"Roads & Transport",cost:3000,desc:"Motorway pile-ups, bus collisions and railway emergencies.",calls:[
+["Motorway pile-up","Several vehicles have collided on a busy motorway.",{pat:2,mot:1,amb:2,res:1},16,2100,5],
+["Bus collision","A bus has collided with several cars. Multiple casualties are reported.",{pat:2,amb:2,res:1,eng:1},18,2600,8],
+["Rail station incident","A serious incident has been reported at a railway station.",{pat:1,amb:2,res:1},16,2300,8]]},
+{id:"major",name:"Major Incidents",cost:5500,desc:"Large-scale emergencies requiring coordinated multi-service responses.",calls:[
+["Shopping centre evacuation","A major incident has been declared at a shopping centre.",{pat:2,eng:2,amb:2,cmd:1},20,3200,8],
+["Industrial chemical release","A chemical release has prompted a large evacuation.",{eng:2,res:1,wat:1,amb:2,pat:2},22,3800,8],
+["Severe weather emergency","Storm damage has left people trapped and roads blocked.",{eng:2,res:1,amb:1,pat:1},19,2900,8]]},
+{id:"rural",name:"Rural & Coastal Rescue",cost:4500,desc:"Remote searches, water incidents and coastal rescue operations.",calls:[
+["Coastal cliff rescue","A walker has fallen near a coastal cliff and needs urgent assistance.",{hel:1,par:1,pat:1},18,2800,8],
+["River rescue","A person is reported in difficulty in a fast-flowing river.",{wat:1,eng:1,amb:1,pat:1},17,2500,8],
+["Rural search operation","A vulnerable person is missing in remote countryside.",{k9:1,hel:1,pat:1},18,2700,8]]},
+{id:"health",name:"Specialist Medical Calls",cost:5000,desc:"Stroke, maternity and paediatric medical emergencies.",calls:[
+["Suspected stroke","A caller reports facial weakness and difficulty speaking.",{amb:1,par:1},12,1250,5],
+["Maternity emergency","A pregnant patient needs urgent medical assessment.",{amb:1,par:1},13,1450,5],
+["Child in respiratory distress","A child is struggling to breathe and needs urgent help.",{amb:1,ccu:1},15,1750,8]]}
+];
 const CITIES=[["London",51.5074,-0.1278],["Bristol",51.4545,-2.5879],["Birmingham",52.4862,-1.8904],["Manchester",53.4808,-2.2426],["Glasgow",55.8642,-4.2518],["Dublin",53.3498,-6.2603]];
 const SC=[
 ["Kitchen fire","A pan fire has spread to the cupboards of a flat.",{eng:1},8,500,0],
@@ -225,7 +255,7 @@ const SC=[
 ];
 const COVERAGE=[{km:4,cost:0,name:"Local"},{km:8,cost:3500,name:"Town"},{km:15,cost:9000,name:"District"},{km:25,cost:18000,name:"Regional"},{km:40,cost:35000,name:"County"}];
 const S={cr:8000,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],coverage:0};
-const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
+const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];\nconst purchasedMissions=new Set();
 let coverageRing=null;
 let map,OFF=0,DLA=.006,DLN=.009,baseLayer=null,themeMode="dark";
 const FAC={fire:[],police:[],ems:[],hospital:[]};
@@ -328,8 +358,10 @@ function openStationMenu(id){
 }
 function openHospitalMenu(id){
  const h=S.hosp.find(x=>x.id===id);if(!h)return;
+ const owned=h.facilities||["A&E department"];
+ const departments=HOSPITAL_DEPARTMENTS.map(d=>{const has=owned.includes(d.name);return '<div class="row col"><b>'+d.name+'</b><span class="mute">'+d.desc+'</span>'+(has?'<span class="chip">Purchased</span>':'<button data-hdept="'+h.id+':'+d.id+'" '+(S.cr<d.cost?'disabled':'')+'>Build department · '+fm(d.cost)+'</button>')+'</div>'}).join("");
  $("#md").hidden=false;
- $("#md").innerHTML=`<div class="card"><div class="mh"><b>Hospital management</b><button data-x aria-label="Close">✕</button></div><label>Hospital name</label><div class="rename-row"><input id="hospital-name" value="${String(h.name).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><button data-save-hospital="${h.id}">Save</button></div><p>Level ${h.lv} · ${HOSPITAL_CAP[h.lv]} patient capacity</p><p class="mute">Facilities: ${(h.facilities||["A&E department"]).join(", ")}</p>${h.lv<3?`<button class="pri" data-hu="${h.id}" ${S.cr<HOSPITAL_UP[h.lv+1]?"disabled":""}>Expand hospital · ${fm(HOSPITAL_UP[h.lv+1])}</button>`:"<p>Maximum expansion reached.</p>"}</div>`;
+ $("#md").innerHTML='<div class="card"><div class="mh"><b>Hospital management</b><button data-x aria-label="Close">✕</button></div><label>Hospital name</label><div class="rename-row"><input id="hospital-name" value="'+String(h.name).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")+'"><button data-save-hospital="'+h.id+'">Save</button></div><p>Level '+h.lv+' · '+HOSPITAL_CAP[h.lv]+' patient capacity</p><p class="mute">Existing facilities: '+owned.join(", ")+'</p><h3>Medical departments</h3><p class="mute">Choose the treatment services this hospital will provide. Each department is a separate purchase.</p>'+departments+(h.lv<3?'<button class="pri" data-hu="'+h.id+'" '+(S.cr<HOSPITAL_UP[h.lv+1]?'disabled':'')+'>Expand hospital building · '+fm(HOSPITAL_UP[h.lv+1])+'</button>':'<p>Maximum building level reached.</p>')+'</div>';
 }
 function openStationUpgrade(s){
  const next=s.lv+1,choices=UPGRADE_CHOICES[s.type]?.[next]||[];
@@ -364,7 +396,8 @@ else if(S.tab==="v"){
 }
 else if(S.tab==="s")h=S.st.length?S.st.map(s=>{const n=S.vh.filter(v=>v.sid===s.id).length;const nx=UK.filter(k=>U[k].s===s.type&&U[k].l===s.lv+1).map(k=>U[k].n).join(", ");const upgrade=s.lv<3?`<button data-u="${s.id}" ${S.cr<UP[s.lv+1]?"disabled":""}>Choose level ${s.lv+1} upgrade · ${fm(UP[s.lv+1])}</button>`:`<span class="mute">Maximum level</span>`;const unlock=s.lv<3?`<span class="mute">Next vehicle tier: ${nx||"additional vehicle capacity"}.</span>`:"";return `<div class="row ${s.type} col"><span><b>${s.name}</b> <span class="mute">Level ${s.lv}, ${n}/${CAP[s.lv]} vehicles</span></span><div class="bs">${upgrade}</div>${unlock}${s.facilities.length?`<span class="mute">Facilities: ${s.facilities.join(", ")}</span>`:""}</div>`}).join(""):`<p class="mute">No stations built yet. Use Build to place your first station.</p>`;
 else if(S.tab==="fire"||S.tab==="police"||S.tab==="ems"){const list=S.st.filter(s=>s.type===S.tab);h=list.length?list.map(s=>{const n=S.vh.filter(v=>v.sid===s.id).length;const next=s.lv<3?s.lv+1:0;return `<div class="row ${s.type} col"><b>${T[s.type].n} · ${s.name}</b><span class="mute">Level ${s.lv} · ${n}/${CAP[s.lv]} vehicles</span>${next?`<button data-u="${s.id}" ${S.cr<UP[next]?"disabled":""}>Choose level ${next} upgrade · ${fm(UP[next])}</button>`:`<span class="mute">Maximum level</span>`}</div>`}).join(""):`<p class="mute">No ${T[S.tab].n.toLowerCase()} stations in this area yet. Use Build to choose a mapped location.</p>`;}
-else if(S.tab==="h")h=S.hosp.length?S.hosp.map(h=>{const next=h.lv<3?h.lv+1:0;const facilities=h.lv===1?"A&E department":h.lv===2?"A&E, trauma unit":"A&E, trauma, ICU and helipad";return `<div class="row ems col"><b>🏥 ${h.name}</b><span>Level ${h.lv} · ${HOSPITAL_CAP[h.lv]} patient capacity</span><span class="mute">Facilities: ${(h.facilities||["A&E department"]).join(", ")}</span><span class="mute">Patients treated: ${h.treated}</span>${next?`<button data-hu="${h.id}" ${S.cr<HOSPITAL_UP[next]?"disabled":""}>Choose level ${next} hospital facility · ${fm(HOSPITAL_UP[next])}</button>`:`<span class="mute">Maximum expansion reached</span>`}</div>`}).join(""):`<p class="mute">No hospitals yet. Build your first hospital from the Build tab. Hospitals can be expanded to add trauma, intensive care and helipad facilities.</p>`;
+else if(S.tab==="h")h=S.hosp.length?S.hosp.map(h=>{const next=h.lv<3?h.lv+1:0;return '<div class="row ems col"><b>🏥 '+h.name+'</b><span>Level '+h.lv+' · '+HOSPITAL_CAP[h.lv]+' patient capacity</span><span class="mute">Departments: '+(h.facilities||["A&E department"]).join(", ")+'</span><span class="mute">Patients treated: '+h.treated+'</span><button data-open-hospital="'+h.id+'">Manage hospital & departments</button>'+(next?'<button data-hu="'+h.id+'" '+(S.cr<HOSPITAL_UP[next]?'disabled':'')+'>Expand hospital building · '+fm(HOSPITAL_UP[next])+'</button>':'<span class="mute">Maximum building level</span>')+'</div>'}).join(""):'<p class="mute">No hospitals yet. Build your first hospital from the Build tab.</p>';
+else if(S.tab==="missions")h='<p><b>Mission expansions</b></p><p class="mute">Purchase optional incident packs to add new scenarios to the call generator.</p>'+MISSION_PACKS.map(p=>'<div class="row col"><b>'+p.name+'</b><span class="mute">'+p.desc+'</span><span class="mute">'+p.calls.length+' new incident types</span>'+(purchasedMissions.has(p.id)?'<span class="chip">Unlocked</span>':'<button data-mission-pack="'+p.id+'" '+(S.cr<p.cost?'disabled':'')+'>Unlock mission pack · '+fm(p.cost)+'</button>')+'</div>').join("");
 else if(S.tab==="x"){
 const current=COVERAGE[S.coverage],next=COVERAGE[S.coverage+1];
 h=`<p><b>Operational coverage</b></p><div class="row col"><b>${current.name} area</b><span>${current.km} km in each direction from your dispatch centre</span><span class="mute">Calls and mapped construction sites are limited to the square boundary.</span></div>${next?`<div class="row col"><b>Next expansion: ${next.name}</b><span>Square half-width: ${next.km} km</span><span>Cost: ${fm(next.cost)}</span><button class="pri" data-expand="1" ${S.cr<next.cost?"disabled":""}>Purchase expansion</button></div>`:`<p class="mute">You have unlocked the largest coverage area.</p>`}<p class="mute">Your current coverage is shown by the square on the map.</p>`;
@@ -391,6 +424,9 @@ else if(d.manageStation){openStationMenu(+d.manageStation)}
 else if(d.saveStation){const st=S.st.find(x=>x.id==d.saveStation),val=$("#station-name")?.value.trim();if(st&&val){st.name=val;toast("Station renamed");render();openStationMenu(st.id)}}
 else if(d.saveUnit){const v=S.vh.find(x=>x.id==d.saveUnit),val=$("#unit-name-"+d.saveUnit)?.value.trim();if(v&&val){v.name=val;toast("Unit renamed");render();openStationMenu(v.sid)}}
 else if(d.saveHospital){const h=S.hosp.find(x=>x.id==d.saveHospital),val=$("#hospital-name")?.value.trim();if(h&&val){h.name=val;toast("Hospital renamed");render();openHospitalMenu(h.id)}}
+else if(d.openHospital){openHospitalMenu(+d.openHospital)}
+else if(d.hdept){const [hid,deptId]=d.hdept.split(":"),h=S.hosp.find(x=>x.id==hid),dept=HOSPITAL_DEPARTMENTS.find(x=>x.id===deptId);if(h&&dept&&!(h.facilities||[]).includes(dept.name)&&S.cr>=dept.cost){S.cr-=dept.cost;h.facilities=h.facilities||["A&E department"];h.facilities.push(dept.name);toast(h.name+" opened "+dept.name);render();openHospitalMenu(h.id)}}
+else if(d.missionPack){const pack=MISSION_PACKS.find(x=>x.id===d.missionPack);if(pack&&!purchasedMissions.has(pack.id)&&S.cr>=pack.cost){S.cr-=pack.cost;purchasedMissions.add(pack.id);for(const call of pack.calls)SC.push(call);toast(pack.name+" mission expansion unlocked");render()}}
 else if(d.t){S.tab=d.t;S.unitFilter="all";S.build=null;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));render()}
 else if(d.b!==undefined){S.build=d.b&&S.build!==d.b?d.b:null;render()}
 else if(d.hu){const h=S.hosp.find(x=>x.id==d.hu);if(h&&h.lv<3&&S.cr>=HOSPITAL_UP[h.lv+1])openHospitalUpgrade(h)}
