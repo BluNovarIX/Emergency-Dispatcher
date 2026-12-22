@@ -1,1 +1,14 @@
-{"dataset":"UK and Ireland emergency services","source":"OpenStreetMap contributors","licence":"ODbL 1.0","status":"Template only. Run scripts/build_dataset.py or the GitHub Actions workflow to populate."}
+{
+  "dataset": "UK and Ireland emergency services",
+  "generated_at": "2026-12-22T00:12:44.434000+00:00",
+  "source": "OpenStreetMap contributors",
+  "licence": "Open Database License (ODbL) 1.0",
+  "counts": {
+    "fire": 2439,
+    "police": 2419,
+    "ambulance": 776,
+    "hospital": 8870
+  },
+  "total": 14504,
+  "coverage_note": "Community-mapped data; completeness and accuracy vary by area. Not for real emergency dispatch."
+}
