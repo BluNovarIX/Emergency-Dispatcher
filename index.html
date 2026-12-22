@@ -97,6 +97,13 @@ aside.min{flex-basis:auto}
 .unit-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;font-size:11px;font-weight:700}
 .unit-tabs button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .unit-ico{font-size:22px;line-height:1.1}
+.uk-menu-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;vertical-align:middle}
+.uk-menu-icon svg{display:block;width:26px;height:26px;filter:drop-shadow(0 1px 1px #0005)}
+.uk-menu-icon.fire{background:repeating-linear-gradient(135deg,#b91c1c 0 4px,#fff 4px 8px);border-radius:7px}
+.uk-menu-icon.police{background:repeating-linear-gradient(90deg,#174b83 0 5px,#fff 5px 10px);border-radius:7px}
+.uk-menu-icon.ems{background:#e8f4ec;border-radius:50%}
+.unit-tabs .uk-menu-icon{width:30px;height:30px;flex-basis:30px}
+
 .unit-station{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:7px}
 .unit-station-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .unit-card,.rename-unit{display:flex;align-items:center;gap:8px;padding:7px;border-radius:8px;background:var(--bg)}
@@ -173,6 +180,7 @@ const T={fire:{n:"Fire",k:"F"},police:{n:"Police",k:"P"},ems:{n:"Ambulance",k:"+
 const U={eng:{s:"fire",n:"Fire engine",i:"🚒",code:"PUMP",c:2000,l:1},lad:{s:"fire",n:"Ladder platform",i:"🪜",code:"ALP",c:5000,l:2},wat:{s:"fire",n:"Water tanker",i:"🚛",code:"WT",c:4200,l:2},res:{s:"fire",n:"Heavy rescue unit",i:"🛠️",code:"HRU",c:5500,l:3},cmd:{s:"fire",n:"Fire command unit",i:"🚐",code:"CSU",c:6000,l:3},
 pat:{s:"police",n:"Police patrol car",i:"🚓",code:"IRV",c:2000,l:1},mot:{s:"police",n:"Traffic motorcycle",i:"🏍️",code:"TM",c:3000,l:2},k9:{s:"police",n:"Police dog unit",i:"🐕",code:"DSU",c:3800,l:2},swat:{s:"police",n:"Armed response van",i:"🛡️",code:"ARV",c:7000,l:3},
 amb:{s:"ems",n:"Ambulance",i:"🚑",code:"DCA",c:2000,l:1},par:{s:"ems",n:"Rapid response car",i:"🩺",code:"RRV",c:3500,l:2},ccu:{s:"ems",n:"Critical care ambulance",i:"🚑",code:"CCU",c:5200,l:3},hel:{s:"ems",n:"Air ambulance",i:"🚁",code:"HEMS",c:8000,l:3}};
+function menuIcon(k){const service=U[k].s;const art=service==="police"?'<path d="M16 2 27 6v8c0 7-5 12-11 16C10 26 5 21 5 14V6z" fill="#174b83" stroke="#fff" stroke-width="1.5"/><path d="M8 9h16v3H8zm0 6h16v3H8z" fill="#f4f6f8"/><path d="M8 9h4v3H8zm8 6h4v3h-4z" fill="#e5c94b"/>' : service==="fire"?'<path d="M16 2c1 6-4 7-2 12 1-2 3-3 4-6 6 6 8 11 5 17-3 6-15 6-18-1-2-5 1-10 6-14 0 5 2 6 3 7 2-5 0-9 2-15z" fill="#d83a32" stroke="#fff" stroke-width="1.4"/>' : '<path d="M16 2 19 9 26 5 23 13 31 16 23 19 27 27 19 23 16 31 13 23 5 27 9 19 1 16 9 13 5 5 13 9z" fill="#198754" stroke="#fff" stroke-width="1.2"/><circle cx="16" cy="16" r="4" fill="#fff"/>';return '<span class="uk-menu-icon '+service+'" aria-hidden="true"><svg viewBox="0 0 32 32">'+art+'</svg></span>'}
 const UK=Object.keys(U),BASE={fire:"eng",police:"pat",ems:"amb"},CAP=[0,4,6,8],UP=[0,0,5000,9000],COST=6000;
 const UPGRADE_CHOICES={
  fire:{2:[{name:"Additional appliance bay",desc:"Creates space for two more vehicles, helping the station cover more calls."},{name:"Crew training room",desc:"Adds a dedicated training space to prepare firefighters for specialist duties."}],3:[{name:"Heavy rescue workshop",desc:"Adds a technical workshop for heavy rescue and specialist equipment."},{name:"Incident command suite",desc:"Provides a dedicated room for coordinating major incidents."}]},
@@ -315,7 +323,7 @@ function openStationMenu(id){
  <h3>Station facilities</h3><p>${s.facilities.length?s.facilities.join(", "):"No specialist facilities installed yet."}</p>
  ${s.lv<3?`<button class="pri" data-u="${s.id}" ${S.cr<UP[s.lv+1]?"disabled":""}>Upgrade / expand station · ${fm(UP[s.lv+1])}</button>`:`<p class="mute">Maximum station level reached.</p>`}
  <h3>Rename units</h3>
- ${units.map(v=>`<div class="rename-unit"><span class="unit-ico">${U[v.kind].i}</span><div class="unit-info"><b>${U[v.kind].code}</b><small>${U[v.kind].n} · ${v.status==="idle"?"At station":v.status==="back"?"Returning":"Deployed"}</small></div><input id="unit-name-${v.id}" aria-label="Unit name" value="${String(v.name).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><button data-save-unit="${v.id}">Save</button></div>`).join("")||`<p class="mute">No units assigned to this station yet.</p>`}
+ ${units.map(v=>`<div class="rename-unit"><span class="unit-ico">${menuIcon(v.kind)}</span><div class="unit-info"><b>${U[v.kind].code}</b><small>${U[v.kind].n} · ${v.status==="idle"?"At station":v.status==="back"?"Returning":"Deployed"}</small></div><input id="unit-name-${v.id}" aria-label="Unit name" value="${String(v.name).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><button data-save-unit="${v.id}">Save</button></div>`).join("")||`<p class="mute">No units assigned to this station yet.</p>`}
  </div>`;
 }
 function openHospitalMenu(id){
@@ -335,22 +343,22 @@ function openHospitalUpgrade(h){
 }
 function render(){
 $("#cr").textContent=fm(S.cr);$("#cc").textContent=S.ms.length+(S.ms.length===1?" call":" calls");$("#dn").textContent="✔ "+S.done+(S.fail?"  ✖ "+S.fail:"");
-$("#av").innerHTML="Free "+UK.filter(k=>S.vh.some(v=>v.kind===k)).map(k=>`<span class="chip ${U[k].s}">${U[k].i} ${S.vh.filter(v=>v.kind===k&&ok(v)).length}/${S.vh.filter(v=>v.kind===k).length}</span>`).join("");
+$("#av").innerHTML="Free "+UK.filter(k=>S.vh.some(v=>v.kind===k)).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${S.vh.filter(v=>v.kind===k&&ok(v)).length}/${S.vh.filter(v=>v.kind===k).length}</span>`).join("");
 for(const s of S.st){const vs=S.vh.filter(v=>v.sid===s.id);s.mk.getElement().querySelector(".ml").textContent="L"+s.lv+" "+vs.filter(v=>v.status==="idle").length+"/"+vs.length}
 for(const m of S.ms)m.mk.getElement().querySelector(".ml").textContent=NK(m).map(k=>U[k].i+asgN(m,k)+"/"+m.need[k]).join(" ");
 $("#bn").hidden=!S.build;document.body.classList.toggle("bld",!!S.build);
 if(S.build)$("#bnt").textContent="Choose a real mapped location below";
 let h;
-if(S.tab==="m")h=S.ms.length?`<p class="mute">Tap a call to dispatch units.</p>`+[...S.ms].sort((a,b)=>a.ttl-b.ttl).map(m=>`<button class="row" data-m="${m.id}"><b>${m.title}</b><span class="mute" data-cd="${m.id}"></span><span class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${U[k].i} ${asgN(m,k)}/${m.need[k]}</span>`).join("")}</span></button>`).join(""):`<p class="mute">No active calls. Stay ready.</p>`;
+if(S.tab==="m")h=S.ms.length?`<p class="mute">Tap a call to dispatch units.</p>`+[...S.ms].sort((a,b)=>a.ttl-b.ttl).map(m=>`<button class="row" data-m="${m.id}"><b>${m.title}</b><span class="mute" data-cd="${m.id}"></span><span class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${asgN(m,k)}/${m.need[k]}</span>`).join("")}</span></button>`).join(""):`<p class="mute">No active calls. Stay ready.</p>`;
 else if(S.tab==="v"){
  const kinds=UK.filter(k=>S.st.some(st=>st.type===U[k].s&&U[k].l<=st.lv));
  const current=S.unitFilter==="all"?null:S.unitFilter;
- const tabs=`<div class="unit-tabs"><button class="${!current?"on":""}" data-unit-tab="all">▦ All</button>${kinds.map(k=>`<button class="${current===k?"on":""}" data-unit-tab="${k}"><span class="unit-ico">${U[k].i}</span><span>${U[k].code}</span></button>`).join("")}</div>`;
+ const tabs=`<div class="unit-tabs"><button class="${!current?"on":""}" data-unit-tab="all">▦ All</button>${kinds.map(k=>`<button class="${current===k?"on":""}" data-unit-tab="${k}"><span class="unit-ico">${menuIcon(k)}</span><span>${U[k].code}</span></button>`).join("")}</div>`;
  const cards=S.st.map(st=>{
   const available=UK.filter(k=>U[k].s===st.type&&U[k].l<=st.lv&&(!current||current===k));
   const vehicles=S.vh.filter(v=>v.sid===st.id&&(!current||v.kind===current));
   if(current&&!available.length&&!vehicles.length)return "";
-  return `<section class="unit-station ${st.type}"><div class="unit-station-head"><b>${st.name}</b><span class="mute">${vehicles.length} unit${vehicles.length===1?"":"s"}</span></div>${vehicles.map(v=>`<div class="unit-card"><span class="unit-ico">${U[v.kind].i}</span><span class="unit-info"><b>${v.name}</b><small>${U[v.kind].code} · ${{idle:"At station",out:"En route",scene:"On scene",back:"Returning"}[v.status]}</small></span><button data-manage-station="${st.id}">Manage</button></div>`).join("")||`<p class="mute">No units of this type at this station.</p>`}${available.length?`<div class="unit-buy">${available.map(k=>`<button data-v="${st.id}:${k}" ${S.vh.filter(v=>v.sid===st.id).length>=CAP[st.lv]||S.cr<U[k].c?"disabled":""}>${U[k].i} Add ${U[k].code} · ${fm(U[k].c)}</button>`).join("")}</div>`:""}</section>`;
+  return `<section class="unit-station ${st.type}"><div class="unit-station-head"><b>${st.name}</b><span class="mute">${vehicles.length} unit${vehicles.length===1?"":"s"}</span></div>${vehicles.map(v=>`<div class="unit-card"><span class="unit-ico">${menuIcon(v.kind)}</span><span class="unit-info"><b>${v.name}</b><small>${U[v.kind].code} · ${{idle:"At station",out:"En route",scene:"On scene",back:"Returning"}[v.status]}</small></span><button data-manage-station="${st.id}">Manage</button></div>`).join("")||`<p class="mute">No units of this type at this station.</p>`}${available.length?`<div class="unit-buy">${available.map(k=>`<button data-v="${st.id}:${k}" ${S.vh.filter(v=>v.sid===st.id).length>=CAP[st.lv]||S.cr<U[k].c?"disabled":""}>${menuIcon(k)} Add ${U[k].code} · ${fm(U[k].c)}</button>`).join("")}</div>`:""}</section>`;
  }).join("");
  h=tabs+(cards||`<p class="mute">No units match this tab yet. Build or upgrade a station to unlock them.</p>`);
 }
@@ -371,7 +379,7 @@ const m=S.ms.find(x=>x.id===S.om);if(!m)return closeD();
 const A=S.vh.filter(ok).map(v=>({v,e:eta(v,m)})).sort((a,b)=>(!m.need[a.v.kind]-!m.need[b.v.kind])||a.e-b.e);
 const sn=k=>A.filter(o=>S.sel.has(o.v.id)&&o.v.kind===k).length;
 const miss=NK(m).filter(k=>A.filter(o=>o.v.kind===k).length+asgN(m,k)<m.need[k]).map(k=>S.vh.some(v=>v.kind===k)?`All your ${U[k].n.toLowerCase()}s are busy. Wait for one to return or buy another.`:`This call needs a ${U[k].n.toLowerCase()}. Upgrade your ${T[U[k].s].n.toLowerCase()} station to level ${U[k].l}, then buy one in the Build tab.`);
-$("#md").hidden=false;$("#md").innerHTML=`<div class="card"><div class="mh"><b>🚨 ${m.title}</b><button data-x aria-label="Close">✕</button></div><p>${m.desc}</p><div class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${U[k].i} ${U[k].n} ${asgN(m,k)+sn(k)}/${m.need[k]}</span>`).join("")}</div>${miss.map(t=>`<p class="warn">${t}</p>`).join("")}<div class="ul">${A.map(o=>`<button class="row ${o.v.type}${S.sel.has(o.v.id)?" on":""}" data-pick="${o.v.id}"><span>${U[o.v.kind].i} ${o.v.name}</span><span class="mute">${o.v.status==="idle"?"At station":"Returning"}, ${Math.ceil(o.e)}s away</span></button>`).join("")||`<p class="mute">All units are busy.</p>`}</div><div class="act"><button data-auto>Auto-pick</button>${asg(m)?"<button data-recall>Recall units</button>":""}<button class="pri" data-go ${S.sel.size?"":"disabled"}>Dispatch ${S.sel.size||""}</button></div></div>`}
+$("#md").hidden=false;$("#md").innerHTML=`<div class="card"><div class="mh"><b>🚨 ${m.title}</b><button data-x aria-label="Close">✕</button></div><p>${m.desc}</p><div class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${U[k].n} ${asgN(m,k)+sn(k)}/${m.need[k]}</span>`).join("")}</div>${miss.map(t=>`<p class="warn">${t}</p>`).join("")}<div class="ul">${A.map(o=>`<button class="row ${o.v.type}${S.sel.has(o.v.id)?" on":""}" data-pick="${o.v.id}"><span>${menuIcon(o.v.kind)} ${o.v.name}</span><span class="mute">${o.v.status==="idle"?"At station":"Returning"}, ${Math.ceil(o.e)}s away</span></button>`).join("")||`<p class="mute">All units are busy.</p>`}</div><div class="act"><button data-auto>Auto-pick</button>${asg(m)?"<button data-recall>Recall units</button>":""}<button class="pri" data-go ${S.sel.size?"":"disabled"}>Dispatch ${S.sel.size||""}</button></div></div>`}
 document.addEventListener("click",e=>{
 if(e.target.id==="md")return closeD();
 const b=e.target.closest("button");if(!b)return;const d=b.dataset,m=S.ms.find(x=>x.id===S.om);
