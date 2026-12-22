@@ -242,7 +242,7 @@ input,select{font:inherit;color:inherit;border-radius:8px}input,select{flex:1;mi
 @media(max-width:600px){#themeBtn{padding:6px 7px;font-size:11px}}
 .cad-v svg{display:block;width:34px;height:24px;overflow:visible}
 .cad-v.fire{--cad:#d92f24}.cad-v.police{--cad:#2465d8}.cad-v.ems{--cad:#159b68}
-.cad-v .body{fill:var(--cad);stroke:#fff;stroke-width:1.6}.cad-v .glass{fill:#dcecff;stroke:#182333;stroke-width:.8}.cad-v .roof{fill:#142033;stroke:#fff;stroke-width:.7}.cad-v .bar{fill:#f4f6fa}.cad-v .lamp{fill:#ef4444;stroke:#fff;stroke-width:.25}.cad-v .code{fill:#fff;font:800 5.4px/1 system-ui,sans-serif;text-anchor:middle;letter-spacing:-.3px}
+.cad-v .body{fill:var(--cad);stroke:#fff;stroke-width:1.6}.cad-v .glass{fill:#dcecff;stroke:#182333;stroke-width:.8}.cad-v .roof{fill:#142033;stroke:#fff;stroke-width:.7}.cad-v .bar{fill:#f4f6fa}.cad-v .lamp{fill:#ef4444;stroke:#fff;stroke-width:.25}\n .cad-v.responding .lamp{animation:emergencyFlash .55s steps(2,end) infinite;transform-origin:center}\n @keyframes emergencyFlash{0%,49%{opacity:1;filter:none}50%,100%{opacity:.18;filter:hue-rotate(190deg)}}\n @media(prefers-reduced-motion:reduce){.cad-v.responding .lamp{animation:none;opacity:1}}.cad-v .code{fill:#fff;font:800 5.4px/1 system-ui,sans-serif;text-anchor:middle;letter-spacing:-.3px}
 .placement-pin{width:40px;height:46px;display:flex;align-items:flex-start;justify-content:center;filter:drop-shadow(0 2px 3px #0008)}
 .placement-pin:before{content:"";position:absolute;top:4px;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#f5c542;border:3px solid #17202e}
 .placement-pin span{position:relative;z-index:1;margin-top:5px;color:#17202e;font:bold 24px/25px Arial}
@@ -469,7 +469,7 @@ document.documentElement.dataset.theme=themeMode;
 function setTheme(mode){themeMode=mode;document.documentElement.dataset.theme=mode;try{localStorage.setItem("ed-theme",mode)}catch(e){}const b=$("#themeBtn");if(b){b.textContent=mode==="dark"?"☀ Light":"☾ Dark";b.setAttribute("aria-label","Switch to "+(mode==="dark"?"light":"dark")+" mode")}if(map&&!OFF){if(baseLayer)map.removeLayer(baseLayer);baseLayer=L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${mode==="dark"?"dark_all":"voyager"}/{z}/{x}/{y}.png?key=${encodeURIComponent("cb1_5tr9_1_b55c9b4778a6b99569c03ecd")}`,{maxZoom:19,updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,attribution:"© OpenStreetMap contributors © CARTO"}).on("tileerror",()=>netWarn("map")).addTo(map)}}
 const fm=n=>"$"+Math.round(n).toLocaleString("en-GB"),NK=m=>Object.keys(m.need);
 const ok=v=>v.status==="idle"||v.status==="back";
-const spd=v=>v.status==="back"?(v.kind==="hel"?180:v.type==="recovery"?78:68):(v.kind==="hel"?280:v.type==="recovery"?78:120);
+// Speeds are metres per second: emergency response is capped at 80 km/h, return at 50 km/h; air units remain faster but are also reduced.\n const spd=v=>v.type==="recovery"?16.7:v.kind==="hel"?(v.status==="back"?38.9:55.6):(v.status==="back"?13.9:22.2);
 const hav=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742e3*Math.asin(Math.sqrt(x))};
 const eta=(v,m)=>hav([v.lat,v.lng],[m.lat,m.lng])*(v.kind==="hel"?1:1.35)/spd(v);
 const probe=k=>new Promise(r=>{const i=new Image,t=setTimeout(()=>r(0),1800);i.onload=()=>{clearTimeout(t);r(1)};i.onerror=()=>{clearTimeout(t);r(0)};i.src="https://basemaps.cartocdn.com/rastertiles/voyager/0/0/0.png?key="+encodeURIComponent(k||"")});
@@ -593,7 +593,7 @@ for(const m of S.ms.slice()){
   if(NK(m).every(k=>sceneN(m,k)>=m.need[k])){m.w=true;m.p=0;m.mk.getElement().classList.add("w")}
  }else{m.ttl-=dt;if(m.ttl<=0)finish(m,false)}
 }}
-function draw(){const c={};for(const v of S.vh){const h=v.status==="idle";if(h!==v.hid){v.hid=h;v.mk.getElement().style.display=h?"none":""}if(h)continue;v.mk.setLatLng([v.lat,v.lng]);
+function draw(){const c={};for(const v of S.vh){const h=v.status==="idle";if(h!==v.hid){v.hid=h;v.mk.getElement().style.display=h?"none":""}if(h)continue;const cad=v.mk.getElement().querySelector(".cad-v");if(cad)cad.classList.toggle("responding",v.status==="out");v.mk.setLatLng([v.lat,v.lng]);
 const o=v.status==="scene"?(c[v.mid]=(c[v.mid]===undefined?-1:c[v.mid])+1):-1;
 if(o!==v.o){v.o=o;v.mk.getElement().firstChild.style.transform=o<0?"":`translate(${(o%3-1)*30}px,${-36-Math.floor(o/3)*30}px)`}}}
 function openStationMenu(id){
