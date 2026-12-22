@@ -654,7 +654,7 @@ for(const m of S.ms.slice()){
   if(NK(m).every(k=>sceneN(m,k)>=m.need[k])){m.w=true;m.p=0;m.mk.getElement().classList.add("w")}
  }else{m.ttl-=dt;if(m.ttl<=0)finish(m,false)}
 }}
-function draw(){const c={};for(const v of S.vh){const h=v.status==="idle";if(h!==v.hid){v.hid=h;v.mk.getElement().style.display=h?"none":""}if(h)continue;const cad=v.mk.getElement().querySelector(".cad-v");if(cad)cad.classList.toggle("responding",v.status==="out");v.mk.setLatLng([v.lat,v.lng]);
+function draw(){const c={};for(const v of S.vh){const h=v.status==="idle";if(h!==v.hid){v.hid=h;v.mk.getElement().style.display=h?"none":""}if(h)continue;const markerEl=v.mk.getElement();const cad=markerEl&&markerEl.querySelector(".cad-v");if(cad){const responding=v.status==="out";cad.classList.toggle("responding",responding);const flashAnimation=responding?"dispatchUnitFlash .65s steps(1,end) infinite":"none";if(cad.style.getPropertyValue("animation")!==flashAnimation)cad.style.setProperty("animation",flashAnimation,"important")}v.mk.setLatLng([v.lat,v.lng]);
 const o=v.status==="scene"?(c[v.mid]=(c[v.mid]===undefined?-1:c[v.mid])+1):-1;
 if(o!==v.o){v.o=o;v.mk.getElement().firstChild.style.transform=o<0?"":`translate(${(o%3-1)*30}px,${-36-Math.floor(o/3)*30}px)`}}}
 function openStationMenu(id){
