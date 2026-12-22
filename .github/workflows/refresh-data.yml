@@ -1,5 +1,6 @@
 
 name: Refresh emergency services data
+# Manual and scheduled refresh of the emergency services dataset.
 
 on:
   workflow_dispatch:
