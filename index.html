@@ -342,9 +342,13 @@ body.bld #bn .build-pop{background:var(--panel);border:1px solid var(--line);box
 
 <style id="station-vehicle-menu-and-flash-fix">
 .leaflet-marker-icon.vm.responding .cad-v{animation:dispatchUnitFlash .55s steps(1,end) infinite!important;animation-play-state:running!important;will-change:background-color,box-shadow}
+.leaflet-marker-icon.vm .cad-v.fire{--cad:#d92f24;--flash:#e32636}
+.leaflet-marker-icon.vm .cad-v.police{--cad:#2465d8;--flash:#1769ff}
+.leaflet-marker-icon.vm .cad-v.ems{--cad:#159b68;--flash:#16a765}
+.leaflet-marker-icon.vm .cad-v.recovery{--cad:#d18a16;--flash:#f28c18}
 @keyframes dispatchUnitFlash{
-  0%,49%{background:var(--flash)!important;border-color:var(--flash)!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--flash),0 0 12px 5px var(--flash)!important}
-  50%,100%{background:#fff!important;border-color:var(--cad)!important;color:#17202e!important;box-shadow:0 0 0 2px var(--cad),0 0 0 5px #fff,0 0 10px 3px rgba(255,255,255,.9)!important}
+  0%,49%{background:var(--flash);border-color:var(--flash);color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--flash),0 0 12px 5px var(--flash)}
+  50%,100%{background:#fff;border-color:var(--cad);color:#17202e;box-shadow:0 0 0 2px var(--cad),0 0 0 5px #fff,0 0 10px 3px rgba(255,255,255,.9)}
 }
 #md{width:min(270px,calc(100vw - 14px));max-height:calc(100dvh - 56px);overflow:hidden}
 #md .card{width:100%;max-height:calc(100dvh - 56px);overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px;gap:6px;font-size:11px}
@@ -518,11 +522,11 @@ async function loadFacilityData(){
  for(const [type,rows] of loaded)FAC[type]=rows.map((r,i)=>{const lat=Number(r.latitude),lng=Number(r.longitude),name=String(r.name||"").trim(),operator=String(r.operator||"").trim();return {id:type+"-"+(r.osm_id||i),type,lat,lng,name,city:r.city||"",postcode:r.postcode||"",operator}}).filter(x=>{
   if(!Number.isFinite(x.lat)||!Number.isFinite(x.lng)||!x.name)return false;
   const details=(x.name+" "+x.operator).toLowerCase();
-  if(/\\b(former|closed|old|historic|heritage|museum|visitor centre|tourist attraction|disused|abandoned|proposed|construction|military|security forces|dog unit|working dogs|training|community office|enquiry office|public counter|car pound|custody suite|detention|police box)\\b|smallest police station/i.test(details))return false;
-  if(type==="hospital")return /\\b(nhs|health and social care|national health service)\\b/i.test(x.operator)&&/\\b(hospital|infirmary)\\b/i.test(x.name)&&!/\\b(private|clinic|health centre|treatment centre)\\b/i.test(x.name);
-  if(type==="police")return /\\b(police station|garda station)\\b/i.test(x.name);
-  if(type==="fire")return /\\bfire (?:and|&) rescue\\b|\\bfire station\\b/i.test(x.name);
-  if(type==="ems")return /\\bambulance (?:station|base)\\b/i.test(x.name);
+  if(/\b(former|closed|old|historic|heritage|museum|visitor centre|tourist attraction|disused|abandoned|proposed|construction|military|security forces|dog unit|working dogs|training|community office|enquiry office|public counter|car pound|custody suite|detention|police box)\b|smallest police station/i.test(details))return false;
+  if(type==="hospital")return /\b(nhs|health and social care|national health service)\b/i.test(x.operator)&&/\b(hospital|infirmary)\b/i.test(x.name)&&!/\b(private|clinic|health centre|treatment centre)\b/i.test(x.name);
+  if(type==="police")return /\b(police station|garda station)\b/i.test(x.name);
+  if(type==="fire")return /\bfire (?:and|&) rescue\b|\bfire station\b/i.test(x.name);
+  if(type==="ems")return /\bambulance (?:station|base)\b/i.test(x.name);
   return true;
 });
  FAC.recovery=[...FAC.police,...FAC.fire,...FAC.ems].map(x=>({...x,id:"recovery-"+x.id,type:"recovery"}));
