@@ -328,7 +328,7 @@ function siteOptions(type){
  .sort((a,b)=>a.distance-b.distance).slice(0,30);
 }
 function seedStartingStations(type){
- const candidates=FAC[type].map(site=>({...site,distance:kmBetween({lat:S.c[0],lng:S.c[1]},site)})).filter(x=>x.distance<=8).sort((a,b)=>a.distance-b.distance);
+ const candidates=FAC[type].map(site=>({...site,distance:kmBetween({lat:S.c[0],lng:S.c[1]},site)})).filter(x=>x.distance<=5).sort((a,b)=>a.distance-b.distance);
  const site=candidates[0];
  if(site)addS(type,site.lat,site.lng,2,site);else addS(type,S.c[0],S.c[1],2,null);
  toast(T[type].n+" is your starting service. Build other services whenever you are ready.");
@@ -396,24 +396,35 @@ function missionEligible(sc){
  return true;
 }
 function spawn(){
- if(S.ms.length>=Math.min(8,3+(S.done/3|0)))return false;
- let P=SC.filter(missionEligible);
- if(!P.length){
-  const fallbacks={
-   fire:["Fire alarm activation","A local fire alarm has been activated. Fire crews are requested to investigate.",{eng:1},7,350,0],
-   police:["Suspicious activity","A caller has reported suspicious activity nearby. Officers are requested to investigate.",{pat:1},7,300,0],
-   ems:["Medical assistance","A caller has requested an ambulance for a person needing medical assessment.",{amb:1},7,350,0],
-   recovery:["Vehicle breakdown","A vehicle has broken down and needs roadside recovery.",{tow:1},8,300,0]
-  };
-  const available=[...new Set(S.st.filter(st=>S.vh.some(v=>v.type===st.type&&v.kind===({fire:"eng",police:"pat",ems:"amb",recovery:"tow"}[st.type]))).map(st=>st.type))];
-  P=available.map(k=>fallbacks[k]).filter(Boolean);
+ if(!map||S.ms.length>=Math.min(8,3+(S.done/3|0)))return false;
+ const fallbacks={
+  fire:["Fire alarm activation","A local fire alarm has been activated. Fire crews are requested to investigate.",{eng:1},7,350,0],
+  police:["Suspicious activity","A caller has reported suspicious activity nearby. Officers are requested to investigate.",{pat:1},7,300,0],
+  ems:["Medical assistance","A caller has requested an ambulance for a person needing medical assessment.",{amb:1},7,350,0],
+  recovery:["Vehicle breakdown","A vehicle has broken down and needs roadside recovery.",{tow:1},8,300,0]
+ };
+ const serviceFor=sc=>U[Object.keys(sc[2])[0]]?.s||null;
+ const available=S.st.filter(st=>S.vh.some(v=>v.sid===st.id&&v.kind===BASE[st.type]));
+ if(!available.length)return false;
+ let choices=[];
+ for(const sc of SC.filter(missionEligible)){
+  const service=serviceFor(sc);
+  if(service&&available.some(st=>st.type===service))choices.push(sc);
  }
- if(!P.length)return false;
- const sc=P[Math.random()*P.length|0],patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
+ // Keep a simple, service-specific incident available from the outset,
+ // even when the main mission pool contains more advanced call types.
+ for(const st of available){
+  const fallback=fallbacks[st.type];
+  if(fallback&&!choices.some(sc=>sc[0]===fallback[0]))choices.push(fallback);
+ }
+ if(!choices.length)return false;
+ const sc=choices[Math.random()*choices.length|0],primary=Object.keys(sc[2])[0],service=U[primary]?.s;
+ const origins=available.filter(st=>st.type===service&&S.vh.some(v=>v.sid===st.id&&v.kind===primary));
+ const origin=origins.sort((a,b)=>kmBetween(a,{lat:S.c[0],lng:S.c[1]})-kmBetween(b,{lat:S.c[0],lng:S.c[1]}))[0];
+ if(!origin)return false;
+ const patient=PATIENT_RULES[sc[0]],prisoner=PRISONER_RULES[sc[0]];
  const hospital=patient?hospitalForPatient(patient):null,custody=prisoner?custodyStation():null;
  if(patient&&!hospital||prisoner&&(!custody||ownedCount("van")<1))return false;
- const recoveryCall=/breakdown/i.test(sc[0]),origins=S.st.filter(x=>recoveryCall?x.type==="recovery":x.type!=="recovery");
- const origin=origins[Math.random()*origins.length|0];if(!origin)return false;
  const radius=stationRadius(origin),angle=Math.random()*Math.PI*2,distance=Math.sqrt(Math.random())*radius;
  const dy=Math.sin(angle)*distance/111.32,dx=Math.cos(angle)*distance/(111.32*Math.max(.2,Math.cos(origin.lat*Math.PI/180))),q=sn([origin.lat+dy,origin.lng+dx]);
  const m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:sc[4],ttl:240,w:false,p:0,elapsed:0,escalated:false,patient:patient||null,prisoner:prisoner||null,hospitalId:hospital?.id||null,custodyId:custody?.id||null};
