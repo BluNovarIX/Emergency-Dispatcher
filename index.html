@@ -564,7 +564,7 @@ $("#sf").onsubmit=async e=>{
  e.preventDefault();const q=$("#q").value.trim();if(!q)return;
  $("#stm").textContent="Searching towns, villages and cities...";pre.textContent="Searching...";
  try{
-  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&limit=20&countrycodes=gb,ie&q="+encodeURIComponent(q);
+  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&limit=40&countrycodes=gb,ie&q="+encodeURIComponent(q);
   const r=await(await fetch(url,{headers:{Accept:"application/json"}})).json();
   if(!r.length){showLocationResults([]);$("#stm").textContent="";return}
   const places=r.filter(x=>["city","town","village","hamlet","municipality","suburb","quarter","borough","locality"].includes(x.type)||["city","town","village","hamlet","municipality","suburb","quarter","borough","locality"].includes(x.addresstype));
