@@ -48,7 +48,7 @@ header{position:relative;z-index:1200;display:flex;align-items:center;gap:6px;mi
 .st{font-weight:700;background:var(--bg);padding:3px 6px;border-radius:6px;font-size:11px;line-height:1.2}
 .top-control{flex:0 0 30px;width:30px;height:29px;padding:3px;border-radius:7px;font-size:15px;line-height:1}
 .speed-control{font-size:12px;font-weight:700}
-#settingsMenu{position:absolute;top:calc(100% + 5px);right:8px;z-index:2500;width:min(270px,calc(100vw - 16px));padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 5px 18px rgba(0,0,0,.24);display:flex;flex-direction:column;gap:10px;white-space:normal}
+#settingsMenu{position:absolute;top:calc(100% + 5px);left:8px;right:auto;z-index:2500;width:min(270px,calc(100vw - 16px));padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 5px 18px rgba(0,0,0,.24);display:flex;flex-direction:column;gap:10px;white-space:normal}
 #settingsMenu[hidden]{display:none}
 .settings-title,.settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .settings-title{font-size:14px}
@@ -100,12 +100,13 @@ main{position:relative;display:block}#mw{height:100%;width:100%}
 #nb{margin:8px 10px 0;padding:8px 10px;border-radius:8px;background:var(--warn);color:#1b1b1b;font-weight:600}
 .leaflet-container{background:var(--bg)}
 .rd{stroke:var(--mute);stroke-opacity:.35;stroke-linecap:round}
-#md{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:2000}
-.card{background:var(--panel);width:100%;max-width:540px;max-height:90%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
-@media(min-width:820px){#md{align-items:center}.card{border-radius:16px}}
+/* All detail, dispatch and upgrade menus use the same compact top-left pop-out. */
+#md{position:fixed;top:48px;left:10px;right:auto;bottom:auto;width:min(270px,calc(100vw - 20px));height:auto;max-height:calc(100dvh - 60px);background:transparent;display:block;z-index:1300;pointer-events:none}
+#md .card{pointer-events:auto;background:var(--panel);width:100%;max-width:none;max-height:calc(100dvh - 60px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:7px;overscroll-behavior:contain}
+@media(min-width:820px){#md{top:54px;left:14px;width:280px;max-height:calc(100dvh - 66px)}#md .card{max-height:calc(100dvh - 66px);border-radius:12px}}
 @media(max-width:600px){
- #md{padding:8px;align-items:flex-end}
- .card{width:100%;max-width:100%;max-height:min(76dvh,620px);padding:10px 11px calc(10px + env(safe-area-inset-bottom,0px));gap:7px;border-radius:13px;overscroll-behavior:contain}
+ #md{top:44px;left:7px;width:min(238px,calc(100vw - 14px));max-height:calc(100dvh - 52px)}
+ #md .card{width:100%;max-width:100%;max-height:calc(100dvh - 52px);padding:9px;gap:6px;border-radius:11px}
  .card .mh{font-size:14px;min-height:28px}
  .card p{font-size:12px;line-height:1.35}
  .card h3{font-size:13px}
