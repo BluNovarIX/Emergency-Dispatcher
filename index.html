@@ -512,7 +512,8 @@ function seedStartingStations(type){
 
 try{themeMode=localStorage.getItem("ed-theme")==="light"?"light":"dark"}catch(e){}
 document.documentElement.dataset.theme=themeMode;
-function mapStyle(mode){return "https://tiles.openfreemap.org/styles/"+(mode==="dark"?"dark":"liberty")}\nfunction setTheme(mode){themeMode=mode;document.documentElement.dataset.theme=mode;try{localStorage.setItem("ed-theme",mode)}catch(e){}const b=$("#themeBtn");if(b){b.textContent=mode==="dark"?"☀ Light":"☾ Dark";b.setAttribute("aria-label","Switch to "+(mode==="dark"?"light":"dark")+" mode")}if(map&&!OFF&&window.L?.maplibreGL){if(baseLayer)map.removeLayer(baseLayer);baseLayer=L.maplibreGL({style:mapStyle(mode),attribution:"OpenFreeMap © OpenMapTiles Data from OpenStreetMap"}).addTo(map)}}
+function mapStyle(mode){return "https://tiles.openfreemap.org/styles/"+(mode==="dark"?"dark":"liberty")}
+function setTheme(mode){themeMode=mode;document.documentElement.dataset.theme=mode;try{localStorage.setItem("ed-theme",mode)}catch(e){}const b=$("#themeBtn");if(b){b.textContent=mode==="dark"?"☀ Light":"☾ Dark";b.setAttribute("aria-label","Switch to "+(mode==="dark"?"light":"dark")+" mode")}if(map&&!OFF&&window.L?.maplibreGL){if(baseLayer)map.removeLayer(baseLayer);baseLayer=L.maplibreGL({style:mapStyle(mode),attribution:"OpenFreeMap © OpenMapTiles Data from OpenStreetMap"}).addTo(map)}}
 const fm=n=>"$"+Math.round(n).toLocaleString("en-GB"),NK=m=>Object.keys(m.need);
 const ok=v=>v.status==="idle"||v.status==="back";
 // Speeds are metres per second: emergency ground response is about 88 km/h (a modest 10% increase), return remains 50 km/h; recovery stays non-emergency and air units remain faster.
