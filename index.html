@@ -277,6 +277,11 @@ body.bld .leaflet-container{cursor:crosshair}
  #tabs button{line-height:1.25}
  .build-pop-head b,.build-pop-row span{white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Keep the service dock from sitting behind the building placement pop-out. */
+body.bld #dock{display:none!important}
+body.bld #bn{z-index:1500;left:7px;right:auto;top:46px;bottom:auto;width:min(230px,calc(100vw - 14px));background:transparent!important;box-shadow:none!important;padding:0!important}
+body.bld #bn .build-pop{background:var(--panel);border:1px solid var(--line);box-shadow:0 5px 18px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
