@@ -91,6 +91,25 @@
 }
 @media(prefers-reduced-motion:reduce){#dock{transition:none}}
 
+
+/* Clear, compact building placement controller */
+#bn{left:50%;right:auto;bottom:18px;transform:translateX(-50%);width:min(330px,calc(100vw - 24px));display:block;padding:0;background:transparent;color:var(--ink);border-radius:13px;pointer-events:none}
+#bn .build-pop{pointer-events:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:9px;box-shadow:0 6px 24px rgba(0,0,0,.38);display:flex;flex-direction:column;gap:7px}
+.build-pop-head,.build-pop-row,.build-pop-actions{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.build-pop-head{font-size:12px}.build-pop-head b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.build-pop-row{font-size:12px;font-weight:700}.build-pop-row span{flex:1;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.build-pop button{min-height:34px;padding:5px 9px;font-size:11px;font-weight:700}
+.build-pop-head button{width:32px;min-width:32px;padding:0;font-size:17px}
+.build-site-row{border-top:1px solid var(--line);padding-top:6px}
+.build-pop-actions{justify-content:flex-end}.build-pop-actions button{min-width:78px}
+@media(max-width:700px){
+ #bn{bottom:calc(62px + env(safe-area-inset-bottom,0px));width:min(310px,calc(100vw - 24px))}
+ #bn .build-pop{padding:8px;gap:6px;border-radius:12px}
+ .build-pop-head{font-size:11px}
+ .build-pop button{min-height:36px;font-size:11px}
+ .build-pop-row{gap:5px}
+}
+
 </style>
 <style>
 :root{--bg:#e8ecf1;--panel:#f8f9fb;--ink:#17202e;--mute:#667388;--line:#d3d9e2;--fire:#d93a2b;--police:#2563d6;--ems:#12935f;--warn:#e9a117;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -248,7 +267,7 @@ body.bld .leaflet-container{cursor:crosshair}
 </div>
 </header>
 <main>
-<div id="mw"><div id="map"></div><div id="toast"></div><div id="bn" hidden><span id="bnt"></span><button data-b="">Cancel</button></div></div>
+<div id="mw"><div id="map"></div><div id="toast"></div><div id="bn" hidden><div class="build-pop"><div class="build-pop-head"><b id="bnt">Building placement</b><button data-site-cancel="1" aria-label="Cancel placement">✕</button></div><div class="build-pop-row"><button data-build-prev="1" aria-label="Previous building">‹</button><span id="buildTypeLabel">Choose building</span><button data-build-next="1" aria-label="Next building">›</button></div><div class="build-pop-row build-site-row"><button data-site-prev="-1">‹ Site</button><span id="buildSiteLabel">Location 1</span><button data-site-prev="1">Next site ›</button></div><div class="build-pop-actions"><button data-site-cancel="1">Cancel</button><button class="pri" data-site-confirm="1">Confirm build</button></div></div></div></div>
 <aside id="dock">
 <button id="ph" aria-expanded="true" aria-label="Minimise panel"><span class="pill"></span><span id="av"></span><span id="cc" class="chip"></span><span id="chev">▾</span></button>
 <div id="nb" hidden></div>
@@ -580,7 +599,7 @@ $("#av").innerHTML="Units ready "+S.vh.filter(ok).length+"/"+S.vh.length;
 for(const s of S.st){const vs=S.vh.filter(v=>v.sid===s.id);s.mk.getElement().querySelector(".ml").textContent="L"+s.lv+" "+vs.filter(v=>v.status==="idle").length+"/"+vs.length}
 for(const m of S.ms)m.mk.getElement().querySelector(".ml").textContent=NK(m).map(k=>U[k].i+asgN(m,k)+"/"+m.need[k]).join(" ");
 $("#bn").hidden=!S.build;document.body.classList.toggle("bld",!!S.build);
-if(S.build)$("#bnt").textContent="Previewing building location · choose another or cancel";
+if(S.build){const bt=S.build==="hospital"?"Hospital":(T[S.build]?.n||"Building")+" station";$("#bnt").textContent="Building placement";$("#buildTypeLabel").textContent=bt;$("#buildSiteLabel").textContent=placementSites.length?"Site "+(placementIndex+1)+" of "+placementSites.length:"No mapped sites";const cost=S.build==="hospital"?HOSPITAL_COST:COST;const confirm=$("#bn [data-site-confirm]");if(confirm){confirm.textContent="Build · "+fm(cost);confirm.disabled=!placementSites.length||S.cr<cost}const prev=$("#bn [data-site-prev='-1']"),next=$("#bn [data-site-prev='1']");if(prev)prev.disabled=placementSites.length<2;if(next)next.disabled=placementSites.length<2}
 let h;
 if(S.tab==="m")h=S.ms.length?`<p class="mute">Tap a call to dispatch units.</p>`+[...S.ms].sort((a,b)=>a.ttl-b.ttl).map(m=>`<button class="row" data-m="${m.id}"><b>${m.title}</b><span class="mute" data-cd="${m.id}"></span><span class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${asgN(m,k)}/${m.need[k]}</span>`).join("")}</span></button>`).join(""):`<p class="mute">No active calls. Stay ready.</p>`;
 else if(S.tab==="v"){
@@ -615,6 +634,7 @@ document.addEventListener("click",e=>{
 if(e.target.id==="md")return closeD();
 const b=e.target.closest("button");if(!b)return;const d=b.dataset,m=S.ms.find(x=>x.id===S.om);
 if(d.c)begin(...d.c.split(",").map(Number));
+else if(d.buildPrev||d.buildNext){const types=[...Object.keys(T),"hospital"],i=types.indexOf(S.build),step=d.buildPrev?-1:1;startPlacement(types[(i+step+types.length)%types.length])}
 else if(d.sitePrev){previewBuildSite(placementIndex+Number(d.sitePrev))}
 else if(d.siteCancel){clearPlacement();render()}
 else if(d.siteConfirm){const type=S.build,site=placementSites[placementIndex];if(!site)return toast("Choose a mapped location first");const cost=type==="hospital"?HOSPITAL_COST:COST;if(S.cr<cost)return toast("Not enough credits");S.cr-=cost;if(type==="hospital"){const h=addH(site.lat,site.lng,site);toast(h.name+" hospital built at mapped site")}else{addS(type,site.lat,site.lng,2,site);toast(T[type].n+" station built at "+siteLabel(site))}clearPlacement();drawCoverage();render()}
