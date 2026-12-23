@@ -416,7 +416,7 @@ html,body{height:var(--app-height,100%);min-height:0}
 <header>
 <b class="logo">🚨 Emergency Dispatch</b>
 <span class="st" id="cr"></span><span class="st" id="score">REP 0</span><span class="st" id="dn"></span>
-<button id="pz" class="top-control" aria-label="Pause" title="Pause or resume">⏸</button><button id="sp" class="top-control speed-control" aria-label="Game speed" title="Change game speed">1×</button><button id="settingsBtn" class="top-control settings-control" aria-label="Open settings" aria-expanded="false" title="Settings">⚙</button>
+<button id="pz" class="top-control" aria-label="Pause" title="Pause or resume">⏸</button><button id="sp" class="top-control speed-control" aria-label="Game speed" title="Change game speed">1×</button><button id="adminQuickBtn" class="top-control" aria-label="Open admin testing panel" title="Admin testing panel">ADM</button><button id="settingsBtn" class="top-control settings-control" aria-label="Open settings" aria-expanded="false" title="Settings">⚙</button>
 <div id="settingsMenu" hidden role="dialog" aria-label="Game settings">
 <div class="settings-title"><b>Settings</b><button id="settingsClose" aria-label="Close settings">×</button></div>
 <div class="settings-row"><span>Save game</span><button id="saveGameBtn">Save now</button></div>
@@ -958,7 +958,7 @@ else if(d.auto!==undefined&&m){S.sel=new Set();const A=S.vh.filter(ok).sort((a,b
 else if(d.recall!==undefined&&m){m.w=false;m.mk.getElement().classList.remove("w");release(m);toast("Units recalled");closeD();render()}
 else if(d.go!==undefined&&m){let n=0;for(const v of S.vh)if(S.sel.has(v.id)&&ok(v)){v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);n++}toast("Dispatched "+n+(n>1?" units":" unit"));closeD();render()}});
 $("#missionFrequency").value=S.frequency||"normal";$("#missionFrequency").onchange=e=>{S.frequency=e.target.value;S.spawn=missionSpawnInterval();saveGame(true);toast("Mission frequency updated · "+Math.round(S.spawn)+" seconds at current game speed")};
- $("#adminToolsBtn").onclick=()=>{closeSettings();openAdminPanel()};
+ $("#adminToolsBtn").onclick=()=>{closeSettings();openAdminPanel()};$("#adminQuickBtn").onclick=()=>{closeSettings();openAdminPanel()};
  $("#tutorialBtn").onclick=()=>{$("#md").hidden=false;$("#md").innerHTML='<div class="card"><div class="mh"><b>Emergency Dispatcher · Quick tutorial</b><button data-x aria-label="Close">✕</button></div><ol><li>Choose your starting service and an active mapped station.</li><li>Use the left-side service tabs to view calls, stations, units, hospitals and prisons.</li><li>Open a call, select the nearest available units or use Auto-pick, then dispatch.</li><li>Build small or regular stations from mapped locations. Expand them to large and complex as your organisation grows.</li><li>Buy custody cells at police stations and build a prison to enable prisoner transfers.</li><li>Hire staff, allocate them to vehicles and install a Crew training room to train specialist skills.</li><li>Adjust mission frequency in Settings. Your progress autosaves on this device.</li></ol></div>'};
  $("#themeBtn").onclick=()=>setTheme(themeMode==="dark"?"light":"dark");setTheme(themeMode);
 function closeSettings(){const m=$("#settingsMenu");m.hidden=true;$("#settingsBtn").setAttribute("aria-expanded","false")}
