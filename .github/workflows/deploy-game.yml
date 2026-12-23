@@ -19,7 +19,8 @@ concurrency:
 jobs:
   deploy:
     environment:
-      name: github-pages
+      # Use a separate environment for Test so production Pages branch rules do not block test deployments.
+      name: ${{ github.ref_name == 'Test' && 'github-pages-test' || 'github-pages' }}
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
