@@ -729,7 +729,7 @@ function finish(m,good){
  S.ms=S.ms.filter(x=>x!==m);m.mk.remove();release(m);if(S.om===m.id)closeD();
  if(m.hospitalId){const h=S.hosp.find(x=>x.id===m.hospitalId);if(h){h.reserved=Math.max(0,(h.reserved||0)-1);if(good)h.patients.push({category:m.patient?.category||"Patient",remaining:90})}}
  if(m.custodyId){const st=S.st.find(x=>x.id===m.custodyId);if(st){st.cellsReserved=Math.max(0,(st.cellsReserved||0)-1);if(good)st.prisoners=(st.prisoners||[]).concat([{id:S.id++,remaining:180,transferring:false}])}}
- if(good){S.cr+=m.rw;S.done++;S.score+=100;toast("✔ "+m.title+" resolved, +"+fm(m.rw)+" · +100 reputation")}else{S.cr=Math.max(0,S.cr-150);S.fail++;S.score=Math.max(0,S.score-25);toast("✖ "+m.title+" got no response, -$150 · -25 reputation")}
+ if(m.testMode){toast((good?"✔ ":"✖ ")+m.title+(good?" test completed":" test failed")+" · no credits or reputation awarded")}else if(good){S.cr+=m.rw;S.done++;S.score+=100;toast("✔ "+m.title+" resolved, +"+fm(m.rw)+" · +100 reputation")}else{S.cr=Math.max(0,S.cr-150);S.fail++;S.score=Math.max(0,S.score-25);toast("✖ "+m.title+" got no response, -$150 · -25 reputation")}
 }
 function step(dt){
 for(const v of S.vh){if(!v.path||(v.status!=="out"&&v.status!=="back"))continue;v.d+=spd(v)*dt;const n=v.path.length;
@@ -839,7 +839,8 @@ $("#md").hidden=false;$("#md").innerHTML=`<div class="card"><div class="mh"><b>�
 }
 
 function openAdminPanel(){
- const missionOptions=SC.map((sc,i)=>'<option value="'+i+'">'+sc[0]+'</option>').join("");
+ const adminMissionList=[...SC,...MISSION_PACKS.flatMap(pack=>pack.calls)].filter((sc,i,all)=>all.findIndex(x=>x[0]===sc[0])===i);
+ const missionOptions=adminMissionList.map((sc,i)=>'<option value="'+i+'">'+sc[0]+'</option>').join("");
  const calls=S.ms.map(m=>'<option value="'+m.id+'">'+m.title+' · #'+m.id+'</option>').join("");
  const hospitals=S.hosp.map(h=>'<option value="'+h.id+'">'+h.name+'</option>').join("");
  const departments=HOSPITAL_DEPARTMENTS.map(d=>'<option value="'+d.id+'">'+d.name+'</option>').join("");
@@ -848,9 +849,9 @@ function openAdminPanel(){
  $("#md").innerHTML='<div class="card"><div class="mh"><b>Admin · Mission test panel</b><button data-x aria-label="Close">✕</button></div><p class="mute">Testing tools bypass reputation, mission unlocks and normal spawn timing. They do not award credits or reputation for spawning.</p><h3>Spawn a specific mission</h3><label for="adminMission">Mission</label><select id="adminMission">'+missionOptions+'</select><button class="pri" data-admin-spawn="1">Spawn selected mission</button><h3>Add a patient to an active call</h3><label for="adminPatientCall">Active call</label><select id="adminPatientCall">'+calls+'</select><label for="adminHospital">Receiving hospital</label><select id="adminHospital">'+hospitals+'</select><label for="adminDepartment">Patient type / department</label><select id="adminDepartment">'+departments+'</select><button data-admin-patient="1" '+(!calls||!hospitals?'disabled':'')+'>Add patient to call</button><h3>Add a prisoner to an active call</h3><label for="adminPrisonerCall">Active call</label><select id="adminPrisonerCall">'+calls+'</select><label for="adminCustody">Police custody station</label><select id="adminCustody">'+custody+'</select><button data-admin-prisoner="1" '+(!calls||!custody?'disabled':'')+'>Add prisoner to call</button><p class="mute">A patient is added to the hospital when the incident is successfully resolved. A prisoner is placed into police custody after resolution and can then be transferred to a built prison using a prisoner transport van.</p></div>';
 }
 function adminSpawnMission(index){
- const sc=SC[Number(index)];if(!sc||!map)return toast("Choose a valid mission first");
+ const adminMissionList=[...SC,...MISSION_PACKS.flatMap(pack=>pack.calls)].filter((sc,i,all)=>all.findIndex(x=>x[0]===sc[0])===i);const sc=adminMissionList[Number(index)];if(!sc||!map)return toast("Choose a valid mission first");
  const center=map.getCenter(),lat=center.lat+(Math.random()-.5)*.012,lng=center.lng+(Math.random()-.5)*.012;
- const m={id:S.id++,lat,lng,title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:0,ttl:600,w:false,p:0,elapsed:0,escalated:false,escalationEligible:false,escalationCountdown:null,patient:null,prisoner:null,hospitalId:null,custodyId:null};
+ const m={id:S.id++,lat,lng,title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:0,ttl:600,w:false,p:0,elapsed:0,escalated:false,escalationEligible:false,escalationCountdown:null,patient:null,prisoner:null,hospitalId:null,custodyId:null,testMode:true};
  m.mk=L.marker([lat,lng],{interactive:true,keyboard:true,bubblingMouseEvents:false,autoPanOnFocus:false,icon:icon('<div class="mc">'+incidentGlyph(m.title)+'</div><div class="ml"></div>',28,"mk")}).addTo(map).on("click",e=>{if(e&&e.originalEvent)e.originalEvent.stopPropagation();openD(m.id)});
  bindCallMarker(m);S.ms.push(m);toast("Admin test mission spawned: "+m.title);render();openAdminPanel();return true;
 }
