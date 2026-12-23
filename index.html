@@ -376,7 +376,42 @@ html,body{height:var(--app-height,100%);min-height:0}
  button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 }
 </style>
-</head>
+<style id="menu-fit-overrides">
+/* Shared responsive sizing for pop-out, management, admin and settings menus. */
+#md,#md .card,#dock,#pn,#settingsMenu,#bn .build-pop{box-sizing:border-box;min-width:0}
+#md{width:min(290px,calc(100vw - 58px));max-width:calc(100vw - 58px);max-height:calc(100dvh - 54px);overflow:hidden}
+#md .card{width:100%;max-width:100%;min-width:0;max-height:calc(100dvh - 54px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#md .card * ,#pn * ,#settingsMenu * ,#bn .build-pop *{box-sizing:border-box;min-width:0}
+#md .card p,#md .card h2,#md .card h3,#md .card label,#md .card small,#md .card b,#md .card span,#pn p,#pn h3,#pn label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#md .card .row,#md .card .rename-row,#md .card .unit-buy,#md .card .act,#md .card .cs{max-width:100%;min-width:0;flex-wrap:wrap}
+#md .card button{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25;touch-action:manipulation}
+#md .card input,#md .card select,#md .card textarea,#settingsMenu input,#settingsMenu select,#settingsMenu textarea{width:100%;max-width:100%;min-width:0}
+#md .card input[type=checkbox],#md .card input[type=radio]{width:auto;max-width:none}
+#md .card .mh{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0}
+#md .card .mh>b{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#md .card .mh button{flex:0 0 34px;width:34px;min-width:34px;padding:4px}
+#pn{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+#pn .row>*{max-width:100%;overflow-wrap:anywhere}
+#settingsMenu{max-width:calc(100vw - 14px);overflow-x:hidden;overflow-y:auto}
+#bn .build-pop{width:100%;overflow-x:hidden;overflow-y:auto}
+.hospital-upgrade-card .hospital-upgrade-options{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%}
+.hospital-upgrade-card .hospital-upgrade-choice{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;min-height:76px;padding:10px;text-align:left;white-space:normal}
+.hospital-upgrade-choice b,.hospital-upgrade-choice span,.hospital-upgrade-choice strong{display:block;width:100%;white-space:normal;overflow-wrap:anywhere}
+.hospital-upgrade-choice span{font-size:11px;font-weight:400;color:var(--mute)}
+@media(max-width:700px){
+ #md{left:48px!important;top:48px!important;width:calc(100vw - 58px)!important;max-width:calc(100vw - 58px)!important;max-height:calc(100dvh - 56px)!important}
+ #md .card{max-height:calc(100dvh - 56px)!important;padding:8px!important;gap:7px!important}
+ #md .card button{min-height:36px;padding:7px 8px;font-size:12px}
+ #md .card input,#md .card select,#md .card textarea{font-size:16px;min-height:40px}
+ #md .card .row{align-items:flex-start;gap:6px}
+ #pn{max-width:calc(100vw - 58px)}
+}
+@media(max-width:380px){
+ #md{left:45px!important;width:calc(100vw - 52px)!important;max-width:calc(100vw - 52px)!important}
+ #md .card{padding:6px!important}
+ #md .card button{font-size:11px}
+}
+</style></head>
 <body>
 <header>
 <b class="logo">🚨 Emergency Dispatch</b>
@@ -793,7 +828,7 @@ function openStationUpgrade(s){const next=s.lv+1;if(next>4)return;if(next===4&&!
 function openHospitalUpgrade(h){
  const next=h.lv+1,choices=HOSPITAL_CHOICES[next]||[];
  $("#md").hidden=false;
- $("#md").innerHTML=`<div class="card"><div class="mh"><b>Expand ${h.name} · Level ${next}</b><button data-x aria-label="Close">✕</button></div><p>Choose the new hospital facility. Cost: <b>${fm(HOSPITAL_UP[next])}</b>.</p>${choices.map((c,i)=>`<button class="row col" data-huc="${h.id}:${i}"><b>${c.name}</b><span class="mute">${c.desc}</span></button>`).join("")}</div>`;
+ $("#md").innerHTML=`<div class="card hospital-upgrade-card"><div class="mh"><b>Expand ${h.name} · Level ${next}</b><button data-x aria-label="Close">✕</button></div><p>Choose one new hospital facility. Upgrade cost: <b>${fm(HOSPITAL_UP[next])}</b>.</p><div class="hospital-upgrade-options">${choices.map((c,i)=>`<button type="button" class="hospital-upgrade-choice" data-huc="${h.id}:${i}"><b>${c.name}</b><span>${c.desc}</span><strong>Purchase facility</strong></button>`).join("")}</div></div>`;
 }
 function render(){
 $("#cr").textContent=fm(S.cr);$("#score").textContent="REP "+S.score;$("#cc").textContent=S.ms.length+(S.ms.length===1?" call":" calls");$("#dn").textContent="✔ "+S.done+(S.fail?"  ✖ "+S.fail:"");
