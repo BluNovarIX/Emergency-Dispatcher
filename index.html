@@ -506,8 +506,10 @@ const SC=[
 ["Large outdoor search","A vulnerable adult is missing in open countryside.",{pat:1,k9:1,hel:1},16,2500,8],
 ];
 
-const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],dc:[],id:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,spawn:20,om:null,c:[0,0],service:"police",frequency:"normal"};
+const S={cr:8000,score:0,done:0,fail:0,sp:1,pz:false,st:[],vh:[],ms:[],hosp:[],prisons:[],staff:[],dc:[],id:1,staffId:1,sel:new Set(),tab:"m",unitFilter:"all",build:null,buildSize:"regular",spawn:90,om:null,c:[0,0],service:"police",frequency:"normal",wageTimer:0};
 const HOSPITAL_COST=6500,HOSPITAL_UP=[0,5000,10000],HOSPITAL_CAP=[0,12,30,60];
+const SIZE_CAP=[0,5,10,20,50],SIZE_NAMES=["","Small","Regular","Large","Complex"],SIZE_UP=[0,10000,20000,30000],CELL_COST=1000,PRISON_COST=15000,PRISON_CAPACITY=20;
+const SPAWN_RULES={veryquiet:{seconds:240,max:1},quiet:{seconds:150,max:2},normal:{seconds:90,max:4},busy:{seconds:55,max:6},verybusy:{seconds:30,max:8}};
 const purchasedMissions=new Set();
 const DISPATCH_BUILDING_LIMIT=5,DISPATCH_CENTRE_COST=12000,DISPATCH_CENTRE_RADIUS=20;
 const SAVE_KEY="emergency-dispatch-save-v1",AUTO_SAVE_KEY="ed-autosave-interval";let autoSaveSeconds=15;let suppressSaveOnExit=false;try{const savedInterval=Number(localStorage.getItem(AUTO_SAVE_KEY));if([5,15,30,60].includes(savedInterval))autoSaveSeconds=savedInterval}catch(e){}let lastAutoSave=0,savingNow=false;
@@ -573,7 +575,7 @@ async function loadFacilityData(){
   if(type==="ems")return /\bambulance (?:station|base)\b/i.test(x.name);
   return true;
 });
- FAC.recovery=[...FAC.police,...FAC.fire,...FAC.ems].map(x=>({...x,id:"recovery-"+x.id,type:"recovery"}));
+ FAC.recovery=[];
  facilitiesLoaded=true;
 }
 function kmBetween(a,b){return hav([a.lat,a.lng],[b.lat,b.lng])/1000}
@@ -603,7 +605,11 @@ try{themeMode=localStorage.getItem("ed-theme")==="light"?"light":"dark"}catch(e)
 document.documentElement.dataset.theme=themeMode;
 function mapStyle(mode){return "https://tiles.openfreemap.org/styles/"+(mode==="dark"?"dark":"liberty")}
 function setTheme(mode){themeMode=mode;document.documentElement.dataset.theme=mode;try{localStorage.setItem("ed-theme",mode)}catch(e){}const b=$("#themeBtn");if(b){b.textContent=mode==="dark"?"☀ Light":"☾ Dark";b.setAttribute("aria-label","Switch to "+(mode==="dark"?"light":"dark")+" mode")}if(map&&!OFF&&window.L?.maplibreGL){if(baseLayer)map.removeLayer(baseLayer);baseLayer=L.maplibreGL({style:mapStyle(mode),attribution:"OpenFreeMap © OpenMapTiles Data from OpenStreetMap"}).addTo(map)}}
-const fm=n=>"$"+Math.round(n).toLocaleString("en-GB"),NK=m=>Object.keys(m.need);
+const fm=n=>"£"+Math.round(n).toLocaleString("en-GB"),NK=m=>Object.keys(m.need);
+const stationCapacity=s=>SIZE_CAP[s.lv||1]||5;
+const SPECIALIST_FACILITIES={"Crew training room":0,"Dog unit kennels":1,"Roads policing garage":1,"Armed response garage":1,"Additional appliance bay":2,"Ladder platform bay":1,"Water tanker bay":1,"Heavy rescue workshop":1,"Incident command suite":0,"Specialist response bay":1,"Critical care bay":1,"Air response base":1,"Ambulance parking bay":1,"Recovery workshop":1};
+const VEHICLE_FACILITY={mot:"Roads policing garage",k9:"Dog unit kennels",swat:"Armed response garage",lad:"Ladder platform bay",wat:"Water tanker bay",res:"Heavy rescue workshop",cmd:"Incident command suite",par:"Specialist response bay",ccu:"Critical care bay",hel:"Air response base",rec:"Recovery workshop"};
+function stationCapacityWithExpansions(s){return stationCapacity(s)+(s.facilities||[]).reduce((n,x)=>n+(SPECIALIST_FACILITIES[x]||0),0)};
 const ok=v=>v.status==="idle"||v.status==="back";
 // Speeds are metres per second: emergency ground response is about 88 km/h (a modest 10% increase), return remains 50 km/h; recovery stays non-emergency and air units remain faster.
 const spd=v=>v.type==="recovery"?16.7:v.kind==="hel"?(v.status==="back"?38.9:61.1):(v.status==="back"?13.9:24.4);
