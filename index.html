@@ -859,7 +859,7 @@ function adminAddPatient(callId,hospitalId,departmentId){
  const m=S.ms.find(x=>x.id===Number(callId)),h=S.hosp.find(x=>x.id===Number(hospitalId)),d=HOSPITAL_DEPARTMENTS.find(x=>x.id===departmentId);
  if(!m||!h||!d)return toast("Choose an active call, hospital and patient type");
  if(m.hospitalId)return toast("This call already has a patient destination");
- h.reserved=(h.reserved||0)+1;m.patient={category:d.name,department:d.name};m.hospitalId=h.id;
+ h.reserved=(h.reserved||0)+1;m.patient={category:d.name,department:d.name};m.hospitalId=h.id;m.need.amb=Math.max(1,m.need.amb||0);
  toast(d.name+" patient added to "+m.title+" · destination "+h.name);render();openAdminPanel();
 }
 function adminAddPrisoner(callId,stationId){
@@ -867,7 +867,7 @@ function adminAddPrisoner(callId,stationId){
  if(!m||!st||st.type!=="police")return toast("Choose an active call and police custody station");
  if(m.custodyId)return toast("This call already has a custody destination");
  st.cells=st.cells||0;if(st.cells-(st.prisoners||[]).length-(st.cellsReserved||0)<=0)st.cells=Math.max(st.cells,(st.prisoners||[]).length+(st.cellsReserved||0)+1);
- st.cellsReserved=(st.cellsReserved||0)+1;m.prisoner={count:1,description:"Admin test prisoner"};m.custodyId=st.id;m.need.van=Math.max(1,m.need.van||0);
+ st.cellsReserved=(st.cellsReserved||0)+1;m.prisoner={count:1,description:"Admin test prisoner"};m.custodyId=st.id;m.need.pat=Math.max(1,m.need.pat||0);m.need.van=Math.max(1,m.need.van||0);
  toast("Test prisoner added to "+m.title+" · custody at "+st.name);render();openAdminPanel();
 }
 
