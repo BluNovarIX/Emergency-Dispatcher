@@ -581,17 +581,19 @@ async function loadFacilityData(){
  facilitiesLoaded=true;
 }
 function kmBetween(a,b){return hav([a.lat,a.lng],[b.lat,b.lng])/1000}
-function stationRadius(s){return 5+(Math.max(1,s.lv||1)-1)*2.5}
+function stationRadius(s){return 3+(Math.max(1,s.lv||1)-1)*2}
 function clearPlacement(){if(placementMarker&&map)map.removeLayer(placementMarker);placementMarker=null;placementSites=[];placementIndex=0;S.build=null;$("#dock")?.classList.remove("placing")}
 function previewBuildSite(index){if(!S.build||!placementSites.length)return;placementIndex=(index+placementSites.length)%placementSites.length;const site=placementSites[placementIndex];if(placementMarker)map.removeLayer(placementMarker);placementMarker=L.marker([site.lat,site.lng],{icon:L.divIcon({className:"",html:'<div class="placement-pin"><span>＋</span></div>',iconSize:[42,48],iconAnchor:[21,42]}),zIndexOffset:2000,interactive:false}).addTo(map);map.flyTo([site.lat,site.lng],Math.max(map.getZoom(),15),{duration:.65});render()}
 function startPlacement(type,size="regular"){clearPlacement();S.tab=null;document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("on"));$("#dock").classList.add("placing","panel-closed");S.build=type;S.buildSize=size;const center=map.getCenter();placementSites=(type==="prison"||type==="recovery")?[{id:type+"-manual",type,lat:center.lat,lng:center.lng,name:"Selected map location",city:"Tap map to move"}]:siteOptions(type);if(!placementSites.length){render();return toast("No active mapped locations found for this service in the current area.")}previewBuildSite(0)}
 function dispatchCentreMarker(dc){dc.mk=L.marker([dc.lat,dc.lng],{icon:icon('<div class="sk" style="background:#6844a8;color:#fff;border:2px solid #fff">DC</div><div class="ml">Dispatch</div>',32,"mk")}).addTo(map).on("click",()=>openDispatchCentreMenu(dc.id));return dc}
 function addDispatchCentre(lat,lng){const dc={id:S.id++,lat,lng,radius:DISPATCH_CENTRE_RADIUS,auto:true};S.dc.push(dc);dispatchCentreMarker(dc);drawCoverage();toast("Dispatch centre built · 20 km coverage · automatic dispatch enabled");render();return dc}
 function openDispatchCentreMenu(id){const dc=S.dc.find(x=>x.id===id);if(!dc)return;$("#md").hidden=false;$("#md").innerHTML='<div class="card"><div class="mh"><b>Dispatch centre</b><button data-x aria-label="Close">✕</button></div><p class="mute">Coverage radius: '+dc.radius+' km. Calls inside this area can be automatically assigned to the closest available units.</p><button class="pri" data-dc-toggle="'+dc.id+'">'+(dc.auto?"Disable":"Enable")+' automatic dispatch</button><p class="mute">Automatic dispatch is currently '+(dc.auto?"enabled":"disabled")+'.</p></div>'}
-function drawCoverage(){if(!map)return;coverageRings.forEach(x=>map.removeLayer(x));coverageRings=[];for(const st of S.st){const color=st.type==="police"?"#2465d8":st.type==="fire"?"#d92f24":"#159b68";coverageRings.push(L.circle([st.lat,st.lng],{radius:stationRadius(st)*1000,color,weight:1,dashArray:"5 6",fillColor:color,fillOpacity:.035,interactive:false}).addTo(map))}for(const dc of (S.dc||[])){coverageRings.push(L.circle([dc.lat,dc.lng],{radius:dc.radius*1000,color:"#9a72e8",weight:2,dashArray:"8 5",fillColor:"#9a72e8",fillOpacity:.055,interactive:false}).addTo(map))}}
+function squareBounds(lat,lng,radiusKm){const dy=radiusKm/111.32,dx=radiusKm/(111.32*Math.max(.2,Math.cos(lat*Math.PI/180)));return [[lat-dy,lng-dx],[lat+dy,lng+dx]]}
+function inSquare(a,b,radiusKm){const dy=Math.abs(a[0]-b[0])*111.32,dx=Math.abs(a[1]-b[1])*111.32*Math.max(.2,Math.cos(a[0]*Math.PI/180));return dy<=radiusKm&&dx<=radiusKm}
+function drawCoverage(){if(!map)return;coverageRings.forEach(x=>map.removeLayer(x));coverageRings=[];for(const st of S.st){const color=st.type==="police"?"#2465d8":st.type==="fire"?"#d92f24":"#159b68";coverageRings.push(L.rectangle(squareBounds(st.lat,st.lng,stationRadius(st)),{color,weight:1,dashArray:"5 6",fillColor:color,fillOpacity:.035,interactive:false}).addTo(map))}for(const dc of (S.dc||[])){coverageRings.push(L.rectangle(squareBounds(dc.lat,dc.lng,dc.radius),{color:"#9a72e8",weight:2,dashArray:"8 5",fillColor:"#9a72e8",fillOpacity:.055,interactive:false}).addTo(map))}}
 function siteLabel(site){const name=(site.name||"").trim(),area=[site.city,site.postcode].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(" · ");return [name,area].filter(Boolean).join(" · ")||("Unnamed mapped site · "+site.lat.toFixed(4)+", "+site.lng.toFixed(4))}
 function siteOptions(type){
- const min=type==="hospital"?1.2:2.2;
+ const min=type==="hospital"?1.2:4;
  const center=map?map.getCenter():{lat:S.c[0],lng:S.c[1]};return FAC[type].map(site=>({...site,distance:kmBetween(center,site)}))
  .filter(site=>![...S.st.map(x=>({lat:x.lat,lng:x.lng,type:x.type})),...S.hosp.map(x=>({lat:x.lat,lng:x.lng,type:"hospital"}))].some(x=>(type==="hospital"?x.type==="hospital":x.type!=="hospital")&&kmBetween(site,x)<min))
  .sort((a,b)=>a.distance-b.distance).slice(0,30);
@@ -703,15 +705,14 @@ function spawn(){
  const patient=patientRule&&hospitalCandidate&&Math.random()<.4?patientRule:null;
  const prisoner=prisonerRule&&custodyCandidate&&ownedCount("van")>0&&Math.random()<.4?prisonerRule:null;
  const hospital=patient?hospitalCandidate:null,custody=prisoner?custodyCandidate:null;
- const radius=stationRadius(origin),angle=Math.random()*Math.PI*2,distance=Math.sqrt(Math.random())*radius;
- const dy=Math.sin(angle)*distance/111.32,dx=Math.cos(angle)*distance/(111.32*Math.max(.2,Math.cos(origin.lat*Math.PI/180))),q=sn([origin.lat+dy,origin.lng+dx]);
+ const radius=stationRadius(origin),dy=(Math.random()*2-1)*radius/111.32,dx=(Math.random()*2-1)*radius/(111.32*Math.max(.2,Math.cos(origin.lat*Math.PI/180))),q=sn([origin.lat+dy,origin.lng+dx]);
  const m={id:S.id++,lat:q[0],lng:q[1],title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:sc[4],ttl:240,w:false,p:0,elapsed:0,escalated:false,escalationEligible:Math.random()<.1,escalationCountdown:null,patient:patient||null,prisoner:prisoner||null,hospitalId:hospital?.id||null,custodyId:custody?.id||null};
  if(prisoner)m.need.van=1;
  if(hospital)hospital.reserved=(hospital.reserved||0)+1;if(custody)custody.cellsReserved=(custody.cellsReserved||0)+1;
  m.mk=L.marker([m.lat,m.lng],{interactive:true,keyboard:true,bubblingMouseEvents:false,autoPanOnFocus:false,icon:icon(`<div class="mc">${incidentGlyph(m.title)}</div><div class="ml"></div>`,28,"mk")}).addTo(map).on("click",e=>{if(e&&e.originalEvent)e.originalEvent.stopPropagation();openD(m.id)});bindCallMarker(m);
  S.ms.push(m);toast("🚨 New call: "+m.title);autoDispatchCall(m);return true
 }
-function autoDispatchCall(m){const centre=(S.dc||[]).find(dc=>dc.auto&&hav([dc.lat,dc.lng],[m.lat,m.lng])<=dc.radius*1000);if(!centre)return 0;let sent=0;const available=S.vh.filter(ok);for(const k of NK(m)){let needed=m.need[k]-asgN(m,k);const units=available.filter(v=>v.kind===k&&!v.mid).sort((a,b)=>hav([a.lat,a.lng],[m.lat,m.lng])-hav([b.lat,b.lng],[m.lat,m.lng]));for(const v of units){if(needed<=0)break;v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);needed--;sent++}}if(sent)toast("Dispatch centre assigned "+sent+" unit"+(sent===1?"":"s")+" automatically");return sent}
+function autoDispatchCall(m){const centre=(S.dc||[]).find(dc=>dc.auto&&inSquare([dc.lat,dc.lng],[m.lat,m.lng],dc.radius));if(!centre)return 0;let sent=0;const available=S.vh.filter(ok);for(const k of NK(m)){let needed=m.need[k]-asgN(m,k);const units=available.filter(v=>v.kind===k&&!v.mid).sort((a,b)=>hav([a.lat,a.lng],[m.lat,m.lng])-hav([b.lat,b.lng],[m.lat,m.lng]));for(const v of units){if(needed<=0)break;v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);needed--;sent++}}if(sent)toast("Dispatch centre assigned "+sent+" unit"+(sent===1?"":"s")+" automatically");return sent}
 function release(m){for(const v of S.vh)if(v.mid===m.id){const s=S.st.find(s=>s.id===v.sid);v.mid=null;v.status="back";go(v,[s.lat,s.lng])}}
 function finish(m,good){
  S.ms=S.ms.filter(x=>x!==m);m.mk.remove();release(m);if(S.om===m.id)closeD();
