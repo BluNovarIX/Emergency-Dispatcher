@@ -389,6 +389,7 @@ html,body{height:var(--app-height,100%);min-height:0}
 <p class="settings-note" id="saveStatus">Game saves automatically every 15 seconds on this device.</p>
 <div class="settings-row"><label for="missionFrequency">Mission spawn speed</label><select id="missionFrequency"><option value="veryquiet">Very Quiet · 4 min / 1 call</option><option value="quiet">Quiet · 2.5 min / 2 calls</option><option value="normal">Normal · 1.5 min / 4 calls</option><option value="busy">Busy · 55 sec / 6 calls</option><option value="verybusy">Very Busy · 30 sec / 8 calls</option></select></div>
  <div class="settings-row"><span>Replay tutorial</span><button id="tutorialBtn">Open tutorial</button></div>
+ <div class="settings-row"><span>Admin testing tools</span><button id="adminToolsBtn">Open panel</button></div>
  <div class="settings-row"><span>Map appearance</span><button id="themeBtn" aria-label="Switch to light mode">☀ Light</button></div>
 <div class="settings-row"><span>Start over</span><button id="eraseSaveBtn" style="border-color:#c43b3b;color:#c43b3b">Erase all save data</button></div>
 <p class="settings-note">Erasing save data permanently removes the saved game on this device and returns to the start screen.</p>
@@ -836,6 +837,39 @@ const sn=k=>A.filter(o=>S.sel.has(o.v.id)&&o.v.kind===k).length;
 const miss=NK(m).filter(k=>A.filter(o=>o.v.kind===k).length+asgN(m,k)<m.need[k]).map(k=>S.vh.some(v=>v.kind===k)?`All your ${U[k].n.toLowerCase()}s are busy. Wait for one to return or buy another.`:`This call needs a ${U[k].n.toLowerCase()}. Build or upgrade your ${T[U[k].s].n.toLowerCase()} station, then buy one in the Build tab.`);
 $("#md").hidden=false;$("#md").innerHTML=`<div class="card"><div class="mh"><b>🚨 ${m.title}</b><button data-x aria-label="Close">✕</button></div><p>${m.desc}</p>${m.patient?`<p class="mute">Patient category: <b>${m.patient.category}</b> · Required hospital facility: <b>${m.patient.department}</b>. A suitable hospital place has been reserved.</p>`:""}${m.prisoner?`<p class="mute">Prisoner transport: ${m.prisoner.description} A custody cell has been reserved.</p>`:""}<div class="cs">${NK(m).map(k=>`<span class="chip ${U[k].s}">${menuIcon(k)} ${U[k].n} ${asgN(m,k)+sn(k)}/${m.need[k]}</span>`).join("")}</div>${miss.map(t=>`<p class="warn">${t}</p>`).join("")}<div class="ul">${A.map(o=>`<button class="row ${o.v.type}${S.sel.has(o.v.id)?" on":""}" data-pick="${o.v.id}"><span>${menuIcon(o.v.kind)} ${o.v.name}</span><span class="mute">${o.v.status==="idle"?"Available · at station":"Available · returning to station"}, ${Math.ceil(o.e)}s away</span></button>`).join("")||`<p class="mute">All units are busy.</p>`}</div><div class="act"><button data-auto>Auto-pick</button>${asg(m)?"<button data-recall>Recall units</button>":""}<button class="pri" data-go ${S.sel.size?"":"disabled"}>Dispatch ${S.sel.size||""}</button></div></div>`
 }
+
+function openAdminPanel(){
+ const missionOptions=SC.map((sc,i)=>'<option value="'+i+'">'+sc[0]+'</option>').join("");
+ const calls=S.ms.map(m=>'<option value="'+m.id+'">'+m.title+' · #'+m.id+'</option>').join("");
+ const hospitals=S.hosp.map(h=>'<option value="'+h.id+'">'+h.name+'</option>').join("");
+ const departments=HOSPITAL_DEPARTMENTS.map(d=>'<option value="'+d.id+'">'+d.name+'</option>').join("");
+ const custody=S.st.filter(st=>st.type==="police").map(st=>'<option value="'+st.id+'">'+st.name+' · '+(st.cells||0)+' cells</option>').join("");
+ $("#md").hidden=false;
+ $("#md").innerHTML='<div class="card"><div class="mh"><b>Admin · Mission test panel</b><button data-x aria-label="Close">✕</button></div><p class="mute">Testing tools bypass reputation, mission unlocks and normal spawn timing. They do not award credits or reputation for spawning.</p><h3>Spawn a specific mission</h3><label for="adminMission">Mission</label><select id="adminMission">'+missionOptions+'</select><button class="pri" data-admin-spawn="1">Spawn selected mission</button><h3>Add a patient to an active call</h3><label for="adminPatientCall">Active call</label><select id="adminPatientCall">'+calls+'</select><label for="adminHospital">Receiving hospital</label><select id="adminHospital">'+hospitals+'</select><label for="adminDepartment">Patient type / department</label><select id="adminDepartment">'+departments+'</select><button data-admin-patient="1" '+(!calls||!hospitals?'disabled':'')+'>Add patient to call</button><h3>Add a prisoner to an active call</h3><label for="adminPrisonerCall">Active call</label><select id="adminPrisonerCall">'+calls+'</select><label for="adminCustody">Police custody station</label><select id="adminCustody">'+custody+'</select><button data-admin-prisoner="1" '+(!calls||!custody?'disabled':'')+'>Add prisoner to call</button><p class="mute">A patient is added to the hospital when the incident is successfully resolved. A prisoner is placed into police custody after resolution and can then be transferred to a built prison using a prisoner transport van.</p></div>';
+}
+function adminSpawnMission(index){
+ const sc=SC[Number(index)];if(!sc||!map)return toast("Choose a valid mission first");
+ const center=map.getCenter(),lat=center.lat+(Math.random()-.5)*.012,lng=center.lng+(Math.random()-.5)*.012;
+ const m={id:S.id++,lat,lng,title:sc[0],desc:sc[1],need:{...sc[2]},dur:sc[3]*2.5,rw:0,ttl:600,w:false,p:0,elapsed:0,escalated:false,escalationEligible:false,escalationCountdown:null,patient:null,prisoner:null,hospitalId:null,custodyId:null};
+ m.mk=L.marker([lat,lng],{interactive:true,keyboard:true,bubblingMouseEvents:false,autoPanOnFocus:false,icon:icon('<div class="mc">'+incidentGlyph(m.title)+'</div><div class="ml"></div>',28,"mk")}).addTo(map).on("click",e=>{if(e&&e.originalEvent)e.originalEvent.stopPropagation();openD(m.id)});
+ bindCallMarker(m);S.ms.push(m);toast("Admin test mission spawned: "+m.title);render();openAdminPanel();return true;
+}
+function adminAddPatient(callId,hospitalId,departmentId){
+ const m=S.ms.find(x=>x.id===Number(callId)),h=S.hosp.find(x=>x.id===Number(hospitalId)),d=HOSPITAL_DEPARTMENTS.find(x=>x.id===departmentId);
+ if(!m||!h||!d)return toast("Choose an active call, hospital and patient type");
+ if(m.hospitalId)return toast("This call already has a patient destination");
+ h.reserved=(h.reserved||0)+1;m.patient={category:d.name,department:d.name};m.hospitalId=h.id;
+ toast(d.name+" patient added to "+m.title+" · destination "+h.name);render();openAdminPanel();
+}
+function adminAddPrisoner(callId,stationId){
+ const m=S.ms.find(x=>x.id===Number(callId)),st=S.st.find(x=>x.id===Number(stationId));
+ if(!m||!st||st.type!=="police")return toast("Choose an active call and police custody station");
+ if(m.custodyId)return toast("This call already has a custody destination");
+ st.cells=st.cells||0;if(st.cells-(st.prisoners||[]).length-(st.cellsReserved||0)<=0)st.cells=Math.max(st.cells,(st.prisoners||[]).length+(st.cellsReserved||0)+1);
+ st.cellsReserved=(st.cellsReserved||0)+1;m.prisoner={count:1,description:"Admin test prisoner"};m.custodyId=st.id;m.need.van=Math.max(1,m.need.van||0);
+ toast("Test prisoner added to "+m.title+" · custody at "+st.name);render();openAdminPanel();
+}
+
 document.addEventListener("click",e=>{
 if(e.target.id==="md")return closeD();
 const b=e.target.closest("button");if(!b)return;const d=b.dataset,m=S.ms.find(x=>x.id===S.om);
@@ -847,6 +881,9 @@ else if(d.siteCancel){clearPlacement();render();renderCandidateBuildings()}
 else if(d.siteConfirm){const type=S.build,site=placementSites[placementIndex];if(!site)return toast("Choose a mapped location first");const cost=type==="hospital"?HOSPITAL_COST:type==="prison"?PRISON_COST:(S.buildSize==="small"?5000:10000);if(S.cr<cost)return toast("Not enough credits");S.cr-=cost;if(type==="hospital"){const h=addH(site.lat,site.lng,site);toast(h.name+" hospital built at mapped site")}else if(type==="prison"){const p=addPrison(site.lat,site.lng,site);toast(p.name+" built")}else{addS(type,site.lat,site.lng,2,site,S.buildSize);toast(T[type].n+" "+S.buildSize+" station built at "+siteLabel(site))}clearPlacement();drawCoverage();render();renderCandidateBuildings()}
 else if(d.buildDc){if(S.st.length+S.hosp.length<DISPATCH_BUILDING_LIMIT)return toast("Build 5 stations or hospitals first");if((S.dc||[]).length)return toast("You already have a dispatch centre");if(S.cr<DISPATCH_CENTRE_COST)return toast("Not enough credits");S.cr-=DISPATCH_CENTRE_COST;addDispatchCentre(map.getCenter().lat,map.getCenter().lng)}
 else if(d.dcToggle){const dc=S.dc.find(x=>x.id==d.dcToggle);if(dc){dc.auto=!dc.auto;toast("Automatic dispatch "+(dc.auto?"enabled":"disabled"));render();openDispatchCentreMenu(dc.id)}}
+else if(d.adminSpawn!==undefined)adminSpawnMission($("#adminMission")?.value);
+else if(d.adminPatient!==undefined)adminAddPatient($("#adminPatientCall")?.value,$("#adminHospital")?.value,$("#adminDepartment")?.value);
+else if(d.adminPrisoner!==undefined)adminAddPrisoner($("#adminPrisonerCall")?.value,$("#adminCustody")?.value);
 else if(d.m!==undefined)openD(Number(d.m));
 else if(d.unitTab!==undefined){S.unitFilter=d.unitTab;render()}
 else if(d.manageStation){openStationMenu(+d.manageStation)}
@@ -880,6 +917,7 @@ else if(d.auto!==undefined&&m){S.sel=new Set();const A=S.vh.filter(ok).sort((a,b
 else if(d.recall!==undefined&&m){m.w=false;m.mk.getElement().classList.remove("w");release(m);toast("Units recalled");closeD();render()}
 else if(d.go!==undefined&&m){let n=0;for(const v of S.vh)if(S.sel.has(v.id)&&ok(v)){v.status="out";v.mid=m.id;go(v,[m.lat,m.lng]);n++}toast("Dispatched "+n+(n>1?" units":" unit"));closeD();render()}});
 $("#missionFrequency").value=S.frequency||"normal";$("#missionFrequency").onchange=e=>{S.frequency=e.target.value;S.spawn=missionSpawnInterval();saveGame(true);toast("Mission frequency updated · "+Math.round(S.spawn)+" seconds at current game speed")};
+ $("#adminToolsBtn").onclick=()=>{closeSettings();openAdminPanel()};
  $("#tutorialBtn").onclick=()=>{$("#md").hidden=false;$("#md").innerHTML='<div class="card"><div class="mh"><b>Emergency Dispatcher · Quick tutorial</b><button data-x aria-label="Close">✕</button></div><ol><li>Choose your starting service and an active mapped station.</li><li>Use the left-side service tabs to view calls, stations, units, hospitals and prisons.</li><li>Open a call, select the nearest available units or use Auto-pick, then dispatch.</li><li>Build small or regular stations from mapped locations. Expand them to large and complex as your organisation grows.</li><li>Buy custody cells at police stations and build a prison to enable prisoner transfers.</li><li>Hire staff, allocate them to vehicles and install a Crew training room to train specialist skills.</li><li>Adjust mission frequency in Settings. Your progress autosaves on this device.</li></ol></div>'};
  $("#themeBtn").onclick=()=>setTheme(themeMode==="dark"?"light":"dark");setTheme(themeMode);
 function closeSettings(){const m=$("#settingsMenu");m.hidden=true;$("#settingsBtn").setAttribute("aria-expanded","false")}
