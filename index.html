@@ -756,7 +756,7 @@ function openStationMenu(id){
  $("#md").hidden=false;
  $("#md").innerHTML=`<div class="card"><div class="mh"><b>${T[s.type].n} station</b><button data-x aria-label="Close">✕</button></div>
  <p class="mute">${SIZE_NAMES[s.lv]||"Regular"} station · ${units.length}/${stationCapacityWithExpansions(s)} vehicle spaces · ${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</p>
- ${s.type==="police"?`<p class="mute">Custody cells: ${(s.prisoners||[]).length}/${s.cells||0} occupied · ${s.cellsReserved||0} reserved</p><button data-buy-cell="${s.id}" ${S.cr<CELL_COST||(s.cells||0)>=(s.lv===1?5:s.lv===2?10:20)?"disabled":""}>Add custody cell · ${fm(CELL_COST)} (max ${s.lv===1?5:s.lv===2?10:20})</button>`:""}
+ ${s.type==="police"?`<p class="mute">Custody cells: ${(s.prisoners||[]).length}/${s.cells||0} occupied · ${s.cellsReserved||0} reserved</p><button data-buy-cell="${s.id}" ${S.cr<CELL_COST||(s.cells||0)>=(s.lv===1?5:s.lv===2?10:s.lv===3?20:50)?"disabled":""}>Add custody cell · ${fm(CELL_COST)} (max ${s.lv===1?5:s.lv===2?10:20})</button>`:""}
  <label>Station name</label><div class="rename-row"><input id="station-name" value="${String(s.name).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"><button data-save-station="${s.id}">Save</button></div>
  <h3>Station facilities</h3><p>${s.facilities.length?s.facilities.join(", "):"No specialist facilities installed yet."}</p>
  ${s.lv<4?`<button class="pri" data-u="${s.id}" ${S.cr<SIZE_UP[s.lv+1]?"disabled":""}>Expand to ${SIZE_NAMES[s.lv+1]} · ${fm(SIZE_UP[s.lv+1])}</button>`:`<p class="mute">Maximum complex size reached.</p>`}<button data-open-facilities="${s.id}">Specialist expansions · £7,500 each</button>
